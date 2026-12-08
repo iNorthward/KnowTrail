@@ -25,6 +25,7 @@ DEFAULTS = dict(
     offline=False,
     hot_tables=[],
     checks=[],
+    test_base={},
 )
 
 
@@ -109,6 +110,18 @@ def config(root=ROOT):
             or not 0 < check.get("timeout", 300) <= 3600
         ):
             raise ValueError("门禁超时无效")
+    base = c["test_base"]
+    if not isinstance(base, dict) or set(base) - {"dir", "affected"}:
+        raise ValueError("test_base 只能有 dir 和 affected")
+    if base:
+        if not isinstance(base.get("dir"), str) or not base["dir"]:
+            raise ValueError("test_base.dir 应为测试基座目录（相对本仓库或绝对路径）")
+        if (
+            not isinstance(base.get("affected"), list)
+            or not base["affected"]
+            or not all(isinstance(v, str) and v for v in base["affected"])
+        ):
+            raise ValueError("test_base.affected 应为影响分析命令的 argv 数组")
     return c
 
 
@@ -139,6 +152,8 @@ def baseline(root, base="", scope="uncommitted"):
 
 
 def paths(root, base=""):
+    if git(root, "rev-parse", "--is-inside-work-tree", missing=True).strip() != "true":
+        raise ValueError("当前目录没有 Git 工作树，无法验证差异范围；不能把此检查标为通过")
     if base:
         return sorted(
             set(git(root, "diff", "--name-only", "-z", base, "HEAD", "--").split("\0"))
@@ -244,6 +259,10 @@ def audit(root, base="", scope="uncommitted"):
             or f == "workflow/config.json"
         ):
             tags.add("wiki")
+        if f.startswith(
+            ("workflow/", "agent-gate/", ".cursor/", ".claude/", ".codex/")
+        ) or f in ("AGENTS.md", "CLAUDE.md"):
+            tags.add("workflow")
     if files and all(
         f.endswith((".md", ".mdc", ".txt", ".html", ".svg")) or "/.agent/" in f
         for f in files

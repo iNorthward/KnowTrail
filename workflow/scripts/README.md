@@ -4,7 +4,8 @@
 
 | 目录 | 职责 |
 |---|---|
-| audit/ | 改动范围、Agent 指引检查 |
+| audit/ | 改动范围、Agent 指引检查、审计草稿、测试基座必测案例提醒、agent-gate 副本核对 |
+| rules/ | 规则同步与按路径查询（三个工具共用一份原稿）、Claude Code 钩子 |
 | build/ | 按范围构建、项目命令入口、Windows 薄入口 |
 | java/ | 参数文档保护、Java diff 编排、HTTP Mapping 差异提示 |
 | sql/ | 索引 DDL 提示；可选版本冻结、SQL 格式和结构字典检查 |
@@ -12,6 +13,8 @@
 | lib/ | 配置、Git、JDK 环境等公共实现，不直接作为用户操作入口 |
 
 HTTP 提示只提供常见 Spring Mapping 差异线索，不强制鉴权模型、数据归属规则或文档平台。索引脚本也不代替 JOIN 和查询计划核查，具体步骤见 `.cursor/rules/java-index.mdc`。
+
+`rules/agent_rules.py sync` 从 `.cursor/rules/` 生成 `.claude/rules/` 和 AGENTS.md 规则表，`sync --check` 只核对；`which [路径…]` 现读原稿，打印内核和路径命中的规则正文，不给路径时取工作区未提交的改动。`audit/audit_draft.py` 由完整收尾调用，草稿写到 `.local/knowtrail/audit/`。`audit/test-base-affected.py` 只在 `workflow/config.json` 配了 `test_base` 时有输出，退出码恒为 0。
 
 分支审计优先显式传入 `--base=<sha>`；自动推断的基线与 HEAD 相同时要求指定基线，避免把整条分支误判为空改动。
 

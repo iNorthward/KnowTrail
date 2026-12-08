@@ -18,13 +18,13 @@ class CoreTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        for name in ["wiki", "workflow", ".cursor/rules"]:
+        for name in ["wiki", "workflow", ".cursor/rules", ".claude/rules", "agent-gate"]:
             shutil.copytree(
                 ROOT / name,
                 self.root / name,
                 ignore=shutil.ignore_patterns("__pycache__"),
             )
-        for name in ["AGENTS.md", "README.md", ".gitignore"]:
+        for name in ["AGENTS.md", "CLAUDE.md", "README.md", ".gitignore"]:
             shutil.copy2(ROOT / name, self.root / name)
 
     def run_(self, *args):

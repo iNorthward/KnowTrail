@@ -10,9 +10,11 @@
 |---|---|
 | `.cursor/rules/agent-workflow.mdc` | 三档表、收尾命令、硬门禁 |
 | `.cursor/rules/java-*.mdc` | Java、Wiki、索引和版本 SQL 规则 |
+| `.claude/rules/`、AGENTS.md 规则表 | 由 `scripts/rules/agent_rules.py sync` 从上面的 `.mdc` 生成，不手改 |
+| `agent-gate/`、`agent-gate.lock.json` | 长任务门禁（TestDock 的副本）和它的版本锁 |
 | [guides/README.md](guides/README.md) | 开任务阅读集、场景核查、审计与 Wiki 写法；不属于业务知识 |
 | `task-start.md` | 五问、加载顺序、按档执行的阅读步骤 |
-| `config.json` | 路径、可选 JDK 主版本、构建命令、热表和附加检查 |
+| `config.json` | 路径、可选 JDK 主版本、构建命令、热表、附加检查和可选的测试基座 |
 | `scripts/` | 根据 Git 快照给出可验证的检查结果 |
 | `templates/` | 审计、交付、跨会话记录和版本 SQL 格式 |
 | `tests/` | 参数保护、冻结规则及本体一致性回归 |
@@ -22,7 +24,7 @@
 
 收尾跑哪些脚本，只认内核收尾表。基线、JDK 和 Maven Wrapper 的行为见 [脚本说明](scripts/README.md)。本仓库的验证命令、不能用的构建方式和生成物见仓库根 AGENTS.md「本仓库验证」。
 
-`config.json` 的 `checks` 是附加门禁的 argv 数组，失败或超时阻断完整收尾。编译不等于测试。HTTP 路径和索引 DDL 脚本只打印差异，不能当成业务验证通过。
+`config.json` 的 `checks` 是附加门禁的 argv 数组，失败或超时阻断完整收尾。`test_base` 是可选的测试基座对接，只提醒不阻断，见 [与测试基座对接](guides/test-base-link.md)。编译不等于测试。HTTP 路径和索引 DDL 脚本只打印差异，不能当成业务验证通过。
 
 ## 定制边界
 

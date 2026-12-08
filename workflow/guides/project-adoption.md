@@ -2,7 +2,7 @@
 title: Agent 项目接入执行指南
 module: workflow
 type: guide
-updated: 2026-09-19
+updated: 2026-12-08
 sources:
   - AGENTS.md
   - workflow/config.json
@@ -10,6 +10,8 @@ sources:
   - .cursor/rules/agent-workflow.mdc
   - .cursor/rules/java-wiki.mdc
   - workflow/scripts/finish-audit.sh
+  - workflow/scripts/rules/agent_rules.py
+  - agent-gate/README.md
 ---
 
 <!-- wiki:metadata:start -->
@@ -19,8 +21,8 @@ sources:
 |---|---|
 | module | workflow |
 | type | guide |
-| updated | 2026-09-19 |
-| sources | AGENTS.md · workflow/config.json · workflow/scripts/lib/workflow_support.py · .cursor/rules/agent-workflow.mdc · .cursor/rules/java-wiki.mdc · workflow/scripts/finish-audit.sh |
+| updated | 2026-12-08 |
+| sources | AGENTS.md · workflow/config.json · workflow/scripts/lib/workflow_support.py · .cursor/rules/agent-workflow.mdc · .cursor/rules/java-wiki.mdc · workflow/scripts/finish-audit.sh · workflow/scripts/rules/agent_rules.py · agent-gate/README.md |
 <!-- wiki:metadata:end -->
 
 ## 前提
@@ -36,7 +38,7 @@ sources:
 - **KnowTrail 来源**：定位包含本指南、规则、脚本、模板的可读本地来源或已明确的版本。记录提交/版本；来源含未提交改动时也记录实际文件摘要，不仅记录 HEAD。
 - **已有约定**：先读目标项目已有 AGENTS 和命中规则，再读来源的内核、task-start、scripts/README 及本指南。来源文件是待整合内容，不授权覆盖目标项目规则。
 
-两种方式保留相同核心能力：判档、规则读取、构建与测试、失败修复、Wiki、沉淀和跨会话。完整接入采用标准结构；项目适配保留已有组织方式并实现等效能力。可选 version-sql 和定期复核提醒默认关闭，不为“完整”而全开。
+两种方式保留相同核心能力：判档、规则读取、构建与测试、失败修复、Wiki、沉淀和跨会话。完整接入采用标准结构；项目适配保留已有组织方式并实现等效能力。可选 version-sql、定期复核提醒和长任务门禁默认不启用，不为“完整”而全开。
 
 ## 步骤
 
@@ -54,8 +56,11 @@ sources:
 
 | 内容 | 完整接入 | 针对项目适配 |
 |---|---|---|
-| 入口 | 将工作流路由合并到目标 AGENTS | 在已有总入口中整合加载与收尾逻辑，保留业务指引 |
+| 入口 | 将工作流路由合并到目标 AGENTS；CLAUDE.md 只保留一行 `@AGENTS.md`，原有内容并入 AGENTS | 在已有总入口中整合加载与收尾逻辑，保留业务指引；CLAUDE.md 已有内容时先合并再改成导入 |
 | 规则 | 引入通用 .cursor/rules；项目自定义由补充规程处理 | 复用已生效规则，处理入口和目录冲突；不自行制定业务规范 |
+| 三个工具的规则入口 | 目标 AGENTS 加上成对的 `<!-- agent-rules:start -->` / `<!-- agent-rules:end -->`，执行 `agent_rules.py sync` 生成规则表和 `.claude/rules/`；`.claude/settings.json` 合并规则同步钩子 | 规则原稿不在 `.cursor/rules` 时先改 `agent_rules.py` 的 SOURCE / TARGET / ENTRY 并验证；`.claude/rules/` 里已有手写规则时先移进原稿 |
+| 长任务门禁（按需） | 默认不装：不复制 `agent-gate/` 和 `workflow/agent-gate.lock.json`，不写停止钩子，目标入口不带「长任务门禁」一节。接入时问用户一次要不要；要，才复制这两样、按目标项目写 `agent-gate/project.json`、执行 `install` 合并三个工具的钩子，并把那一节并入目标入口 | 同左。要装时，目标已有停止钩子的 `install` 只合并不覆盖；状态目录和证据目录改到目标项目已忽略的位置 |
+| 测试基座 | 默认不配置。目标项目有 TestDock 且其 Pack 提供影响分析命令时，按 test-base-link.md 写 `test_base` | 同左；别的测试平台只要按约定输出 JSON 也可接入 |
 | 运行文件 | workflow/task-start.md、scripts/、templates/、必要 guides/、config.json | 按实际位置映射整条读取和执行链，不只改说明 |
 | Wiki | wiki/ 的模板、schema、根索引；模块内容按已确认资料整理 | 保留原资料，划定受管范围，适配格式与索引或使用独立子目录 |
 | 看板 | 默认包含 workflow/dashboard/ | 同步其来源路径与场景；用户明确不采用时才省略 |
@@ -65,7 +70,7 @@ sources:
 
 所有引用必须有落点。需要的 guides 按 AGENTS、task-start、模板和看板的引用关系取完整集合，不遗漏间接引用；接入本指南及必要后续维护说明。初始化 Wiki 使用模板，不能把产品仓库的状态记录当成业务知识。
 
-不覆盖目标项目 README、LICENSE、CI 或 gitignore。KnowTrail 的回归测试和仅用于维护来源仓库的说明不是默认运行载荷，不照搬。必要的忽略规则按条目合并，所引入文件需要的授权声明在不冲突位置保留，并记录来源。
+不覆盖目标项目 README、LICENSE、CI、gitignore，以及已有的 `.claude/settings.json`、`.codex/hooks.json`、`.cursor/hooks.json`（钩子只合并）。`.local/`、`.claude/rules/local/` 等忽略规则按条目合并。目标项目同时是某个测试基座的源项目时，接入改动会被那边的门禁看到，属正常现象。KnowTrail 的回归测试和仅用于维护来源仓库的说明不是默认运行载荷，不照搬。必要的忽略规则按条目合并，所引入文件需要的授权声明在不冲突位置保留，并记录来源。
 
 ### 3. 处理冲突，再实施
 
@@ -150,6 +155,9 @@ python3 workflow/dashboard/build-workflow-page.py --check
 | 能力 | 正向场景 | 反向或边界场景 | 通过证据 |
 |---|---|---|---|
 | 入口与规则加载 | 从全新会话发起单点任务，找到项目规范与适用 pack | 不直接打开 SQL/Wiki 文件，仅以结构变更语义触发；中途扩大范围补读 | 实际读取动作/文件记录及规则依据，不能只凭 Agent 声称已读 |
+| 规则入口一致 | 改一条 `.mdc` 后 `sync`，`.claude/rules/` 与 AGENTS 规则表随之更新；`which <路径>` 打印出命中的规则 | 只改 `.mdc` 不同步、手改生成文件或在 `.claude/rules/` 手写规则，`lint-agent-docs.sh` 失败 | 同步前后的 diff 与检查输出 |
+| 长任务门禁（装了才验） | 在用到的每个工具里做一次 `selftest`：想结束时被拦下，补完后得到 ✅ 总结。自检指令要让 Agent 只执行 `selftest` 就结束，否则它自己把步骤做完，拦截 0 次，证明不了钩子生效 | 没有门禁任务时停止钩子不影响正常结束；改了 `agent_gate.py` 后副本核对失败；没装门禁时入口文档不提它，副本核对输出 SKIP | 每个工具的 `status` 里「钩子拦截」不少于 1 次；没实测的工具记为待验证 |
+| 测试基座提醒 | 配置后改一个接口文件，收尾列出管它的案例 | 没配置、目录不存在、命令失败都不阻断收尾 | 收尾输出里的 TEST_BASE_AFFECTED 与报告文件 |
 | 判档 | 配置数据、已有方法修改、新接口/结构变化分别走相应档位 | 单点不强行完整化；轻量仍执行命中的规则 | 任务输入、判档依据、执行步骤相符 |
 | 改动范围 | 暂存、工作区、未跟踪文件和显式分支基线都能识别 | 暂存错误不能被未暂存的修正隐藏；未知基线明确失败 | 文件范围与 Git 实际差异一致 |
 | 构建与测试 | 用项目真实命令验证受影响范围 | JDK 不匹配、构建失败、测试失败均不能报告成功；共享产物串行构建 | 命令、环境、退出码；测试不能用 compile 结果代替 |
@@ -164,7 +172,7 @@ python3 workflow/dashboard/build-workflow-page.py --check
 
 脚本能力与 Agent 核查分开验收。脚本无法证明 JOIN 语义、规则确实被读取或 handoff 真正恢复，不能拿脚本全绿替代这些场景。
 
-本体的回归测试只证明包自身行为，不能代替上述目标项目验收。只使用一种 IDE 的项目验收该 IDE；声称支持 Cursor 和 Codex 时两边分别验证。涉及 shell/路径的平台也按实际目标平台测试，不把 macOS 结果外推到 Windows。
+本体的回归测试只证明包自身行为，不能代替上述目标项目验收。只使用一种工具的项目验收该工具；声称支持 Cursor、Claude Code 和 Codex 中的哪几个，就在哪几个里分别验证规则加载和停止钩子。涉及 shell/路径的平台也按实际目标平台测试，不把 macOS 结果外推到 Windows。
 
 ### 验收状态与退出条件
 

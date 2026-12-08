@@ -2,6 +2,7 @@
 description: 【pack: wiki】Markdown 知识库维护、五类模板、索引和证据
 globs:
   - wiki/**
+  - workflow/guides/*.md
 alwaysApply: false
 ---
 

@@ -1,0 +1,11 @@
+{
+  "upstream": "https://github.com/iNorthward/TestDock",
+  "path": "agent-gate",
+  "commit": "99ea2121e7065f343b0fa066396abfb526e19ed1",
+  "files": {
+    "README.md": "9cd7df3e577ddfce3d0a9ae9a1362ae90fcb95b948c4866270f85f97f3e463c0",
+    "agent_gate.py": "0eb498ee3a0d490a09f4c13fad2fbbafb17e15e99a1e968c4b0ba4a3e66d284c",
+    "tests/test_gate.py": "fda6d07411ca183670f72cfe99ec59cfa886b66d88ce206c1bb24a1ff7bb3f58",
+    "tests/test_gate_probe.py": "e6a818ca3be9f0a2e2cc676a5f36a3bfe54d88374df3e798c0dc0075c48346a2"
+  }
+}

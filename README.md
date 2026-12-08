@@ -2,7 +2,7 @@
   <img src="workflow/dashboard/assets/workflow-mark.svg" width="88" alt="KnowTrail 标志">
   <h1>知序 · KnowTrail</h1>
   <p><strong>让 AI 开发有章可循，让项目知识持续积累。</strong></p>
-  <p>面向 Java 项目的 Agent 工作流与 Wiki</p>
+  <p>面向 Java 项目的 Agent 工作流与 Wiki，Cursor、Claude Code、Codex 共用一套规则</p>
 </div>
 
 使用 Agent 开发 Java 项目时，项目约定、任务上下文和实现依据需要持续维护。KnowTrail 将这些内容保存在项目中，供后续开发查阅和复用。
@@ -22,12 +22,18 @@
 - **知识围绕业务组织。** 模块 README、子领域专题和症状索引，支持按模块、主题和缺陷症状检索。
 - **检查结果明确。** 既有参数说明保护、Wiki 一致性、受影响模块编译与附加检查，失败会明确报告。
 - **流程可查阅。** 工作流看板展示加载条件、检查链和源码；更新后再用 Agent 校对说明。
+- **三个工具同一份规则。** 规则只在 `.cursor/rules/` 写一次，Claude Code 的规则文件和 AGENTS.md 的规则表由脚本生成，Codex 按改动路径现读；三处不一致时检查失败。
+- **长任务有清单和证据（按需）。** 交代一件要跑很久的任务时，长任务门禁登记清单、逐项收证据，没做完时把剩余事项发回同一会话。接入项目默认不装，需要时再装。
 
 ## 项目结构
 
 ```text
 AGENTS.md                  Agent 入口：启用的规则、本仓库验证、生成物
-.cursor/rules/             内核 + 项目规范入口
+CLAUDE.md                  Claude Code 入口，只导入 AGENTS.md
+.cursor/rules/             内核 + 项目规范入口（规则原稿）
+.claude/rules/             由规则原稿生成，供 Claude Code 按路径加载
+.claude/ .codex/ .cursor/  三个工具的钩子配置
+agent-gate/                长任务门禁（TestDock 的副本，版本已锁定）
 workflow/
   task-start.md            五问、加载顺序与最小阅读
   project-setup.md         Agent 收集、确认与落实项目资料的规程
@@ -68,6 +74,20 @@ Agent 负责调查、配置、冲突处理、实施和检查，你不需要逐�
 
 验收分别报告基础接入、项目补充和业务验证。通用工作流接通后即可用于具备必要依据的任务；构建环境、表关系等未确认内容会标明影响范围，不要求先补完所有资料。
 
+## 三个工具怎么用
+
+| 工具 | 入口 | 规则怎么加载 |
+|---|---|---|
+| Cursor | `AGENTS.md` | 按 `.cursor/rules/*.mdc` 的 `alwaysApply` / `globs` 自动注入 |
+| Claude Code | `CLAUDE.md` → `AGENTS.md` | 读生成的 `.claude/rules/`，读写到匹配文件时加载 |
+| Codex | `AGENTS.md` | Agent 执行 `agent_rules.py which`，现读命中的规则 |
+
+长任务门禁是按需安装的，在三个工具里都靠停止钩子续跑。钩子要先在各工具里信任才会执行（Codex 逐条信任，grok 信任目录），装好后让 Agent 在该工具里做一次自检。说明见 [长任务门禁在开发侧的用法](workflow/guides/long-task-gate.md)。
+
+## 和 TestDock 一起用
+
+[TestDock](https://github.com/iNorthward/TestDock) 是独立的接口测试平台。KnowTrail 放在业务仓库里管开发，TestDock 在另一个仓库里管案例和验收，两者各自可以单独使用。一起用时只靠一条影响分析命令对接：在 `workflow/config.json` 配置 `test_base` 后，完整收尾会列出本次改动必须在 TestDock 里跑的案例和没有案例在管的改动，只提醒不阻断。配置方法和两边的分工见 [与测试基座对接](workflow/guides/test-base-link.md)。
+
 ## 工作流看板
 
 看板展示任务流程、规则加载条件和检查步骤，可查看各阶段的说明与源码依据。
@@ -88,7 +108,8 @@ python3 workflow/dashboard/serve.py
 |---|---|
 | 基础流程 | 识别 Git 范围、汇总结果，明确区分成功、失败与未执行 |
 | 按改动执行 | Java 参数说明保护、项目构建、Wiki 格式/来源/索引/症状 |
-| 非阻断提示 | HTTP 路径、索引 DDL、重复待沉淀项；执行异常会报告失败 |
+| 非阻断提示 | HTTP 路径、索引 DDL、重复或积压的待沉淀项、测试基座必测案例；执行异常会报告失败（测试基座提醒除外） |
+| 入口一致性 | Claude Code 规则文件、AGENTS.md 规则表与规则原稿一致；长任务门禁副本与锁文件一致 |
 | 明确选择后启用 | 版本 SQL 格式、冻结与结构字典同步 |
 | 可选复核提醒 | 默认关闭；文档年限不判错，提醒工具异常也不阻断 |
 | 使用者扩展 | 通过 checks 配置项目自己的检查 |
@@ -107,7 +128,7 @@ python3 workflow/dashboard/serve.py
 
 [工作流指南](workflow/guides/README.md) · [Wiki](wiki/README.md) · [规则边界](workflow/guides/rule-boundaries.md) · [看板说明](workflow/dashboard/README.md)
 
-[Agent 接入执行指南](workflow/guides/project-adoption.md) · [Agent 项目补充规程](workflow/project-setup.md)
+[Agent 接入执行指南](workflow/guides/project-adoption.md) · [Agent 项目补充规程](workflow/project-setup.md) · [长任务门禁](workflow/guides/long-task-gate.md) · [与测试基座对接](workflow/guides/test-base-link.md)
 
 项目检查在本地执行，不配置 GitHub 自动检查。
 

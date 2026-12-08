@@ -36,12 +36,14 @@ Read 目标模块 1～2 个同类实现（或 1 篇直接相关 wiki），然后
 
 ## 4. 加载
 
-Cursor 按 MDC 的 `alwaysApply` / `globs` 注入，不必按下面清单再逐份打开。Codex 没有 glob，开任务读取：
+Cursor 按 MDC 的 `alwaysApply` / `globs` 注入，Claude Code 读由 MDC 生成的 `.claude/rules/`（始终适用的会话开始就加载，按路径的在读写到匹配文件时加载），都不必按下面清单再逐份打开。Codex 没有按路径加载，开任务读取：
 
 1. `AGENTS.md`
-2. `.cursor/rules/agent-workflow.mdc`
+2. `python3 workflow/scripts/rules/agent_rules.py which <计划修改的路径>` 的输出：内核和路径命中的规则正文，含已有 custom/local；还不知道改哪些文件时不带路径，至少读到内核
 3. 本文件的判档部分
-4. 计划修改路径与语义钩子命中的全部规则，以及已有 custom/local
+4. 语义钩子命中、但路径没命中的规则
+
+三个工具都一样：路径加载只覆盖「打开了哪些文件」，语义钩子命中的规则要自己补读；只看 diff 做审查或会话中途规则有更新时，用 `which` 重读。
 
 适用规则取并集，钩子优先于路径。修改 Entity 时读取 Java 项目规范；确有结构变化再加载交付、Wiki 与索引规则。轻量只停止完整阅读，不停止规则路由。加载规则与执行检查分开判断：例外允许跳过具体检查，不等于无需阅读。
 

@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Agent 工作流（内核）
 
-不含表名、不含平台细节。启用了哪些包以 `AGENTS.md` 为准。判档五问和 Codex 加载顺序在 `workflow/task-start.md`。
+不含表名、不含平台细节。启用了哪些包以 `AGENTS.md` 为准。判档五问和各工具的加载方式在 `workflow/task-start.md`。本文件是原稿，Claude Code 读到的 `.claude/rules/` 由它生成。
 
 `.cursor/rules/custom/` 和 `local/` 只能追加规则。**禁止**用它们关掉已启用 pack 的硬门禁（仍保留方法的参数说明、已启用的 Wiki 格式检查、索引与版本 SQL 检查）。
 
@@ -47,15 +47,19 @@ alwaysApply: true
 |----|------|
 | **轻量** | `bash workflow/scripts/java/lint-agent-diff.sh` + `bash workflow/scripts/wiki/check-precipitate.sh` + 展示 diff。按改动追加，不因此升档：HTTP 注解有增删 → `bash workflow/scripts/java/lint-http-paths.sh`（只打印差异，进程异常才失败）；索引 DDL → `bash workflow/scripts/sql/lint-index-ddl.sh`（同样只打印）；改了 `wiki/**` 或 `workflow/guides/*.md` → `workflow/scripts/wiki/` 下的 `lint-wiki-format.sh`、`lint-wiki-index.sh`、`lint-wiki-symptoms.sh`（失败阻断）。不跑 `finish-audit.sh` |
 | **单点** | 轻量收尾 + 按项目构建命令编译受影响模块。有版本 SQL 时跑 `bash workflow/scripts/sql/lint-version-sql.sh`；未启用 `version-sql` 时该脚本退出 0，不要为了让它变成门禁而打开这个 pack |
-| **完整** | `bash workflow/scripts/finish-audit.sh`（已含上列检查和编译）→ 按 `workflow/guides/change-audit-checklist.md` 输出《变更审计》；P0/P1 清零后输出《最终交付清单》（含接口文档 / 索引节） |
+| **完整** | `bash workflow/scripts/finish-audit.sh`（已含上列检查和编译）→ 打开它输出的 `AUDIT_DRAFT` 草稿，把「待填写」逐项填完，按 `workflow/guides/change-audit-checklist.md` 输出《变更审计》；P0/P1 清零后输出《最终交付清单》（含接口文档 / 索引节） |
 
-需要编译时，`SKIP_COMPILE=yes` 会使 `finish-audit.sh` 失败，不能用来把收尾标成通过。`workflow/scripts/wiki/lint-wiki-stale.sh` 只警告，不因文档年份阻断。`check-precipitate.sh` 在同一 `同类` 达到 2 条时只 WARN，不阻断；要对用户警示。
+需要编译时，`SKIP_COMPILE=yes` 会使 `finish-audit.sh` 失败，不能用来把收尾标成通过。`workflow/scripts/wiki/lint-wiki-stale.sh` 只警告，不因文档年份阻断。`check-precipitate.sh` 在同一 `同类` 达到 2 条、待沉淀积压达到 5 条或最早一条超过 14 天时只 WARN，不阻断；要对用户警示。交付说明里写明「沉淀：有/无」和依据。
+
+`TEST_BASE_AFFECTED` 是测试基座按本次改动算出的必测案例和测试缺口，只提醒不阻断；没配置 `test_base` 时为 skip。本仓的编译和单测不能代替这些案例，交付里写明它们跑没跑。审计草稿是脚本预填的，草稿存在不等于审计完成。
+
+开工时工作区已有未提交改动，先把清单告诉用户，不把它们算作本会话改动；完整收尾扫到它们时在审计里注明来源。
 
 **构建顺序**：共享同一构建工作区或 `target` / `build` 产物的 test、compile、clean 必须串行；前一进程退出后再启动下一项。仅产物目录完全隔离的副本可并行。禁止让 clean 删掉另一项检查正在使用的产物。
 
 **语义核查**：按用户需求、实际 diff 和同类实现，判断有没有任务调度、查询/批量、结构/关联、接口/数据边界，再加载命中的规则。脚本的 TAGS 不是开关。`SEMANTIC_REVIEW=pending` 不是检查失败，也不能当成已通过；结论写进交付。记录方式见 `workflow/guides/change-audit-checklist.md`。
 
-编排入口只有 `workflow/scripts/finish-audit.sh` 和 `workflow/scripts/ci-lint.sh`。不要再加一套提交脚本、Skill 或 Git hook。禁止擅自 `commit` / `push`。提交标题和正文使用中文，说明改动和原因；已有的 feat/fix 前缀可以保留。本仓库没有 GitHub Actions。CI 跑同一条链：`bash workflow/scripts/ci-lint.sh --base=<sha>`。自动推断的基线等于 HEAD 时必须写明 `--base`，不能把干净工作区当成这条分支没有改动。
+编排入口只有 `workflow/scripts/finish-audit.sh` 和 `workflow/scripts/ci-lint.sh`。不要再加一套提交脚本、Skill 或 Git hook。各工具的会话钩子只做规则同步、提醒和长任务门禁的续跑，不代替上表的检查。禁止擅自 `commit` / `push`。提交标题和正文使用中文，说明改动和原因；已有的 feat/fix 前缀可以保留。本仓库没有 GitHub Actions。CI 跑同一条链：`bash workflow/scripts/ci-lint.sh --base=<sha>`。自动推断的基线等于 HEAD 时必须写明 `--base`，不能把干净工作区当成这条分支没有改动。
 
 ## 自动沉淀
 
@@ -69,4 +73,4 @@ alwaysApply: true
 
 ## 跨会话
 
-仅完整且预计多轮时维护 `wiki/.agent/<slug>.md`。
+仅完整且预计多轮时维护 `wiki/.agent/<slug>.md`，它记的是下一个会话要接上的上下文。用户要求「按门禁跑完」或任务要跑很久、分很多项时，另用 `agent-gate/` 登记清单和证据，用法见 `AGENTS.md`「长任务门禁」；它管的是本次任务做没做完，两者不互相代替。

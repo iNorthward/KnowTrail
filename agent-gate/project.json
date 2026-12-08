@@ -1,0 +1,10 @@
+{
+  "state_dir": ".local/knowtrail/agent-gate",
+  "ledger": ".local/knowtrail/agent-gate-ledger.jsonl",
+  "sources": {},
+  "evidence": {
+    "file_roots": [".local/knowtrail/audit", ".local/knowtrail/evidence"],
+    "run_history_globs": []
+  },
+  "max_continuations": 10
+}

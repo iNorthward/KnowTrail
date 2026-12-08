@@ -5,6 +5,9 @@ __pycache__/
 **/target/
 .cursor/rules/local/*
 !.cursor/rules/local/.gitkeep
+.claude/rules/local/
+.claude/settings.local.json
+.claude/worktrees/
 wiki/.agent/
 .venv/
 .env

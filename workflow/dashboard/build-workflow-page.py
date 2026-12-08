@@ -81,7 +81,7 @@ GATES = [
     (
         "lint-agent-docs.sh",
         "Agent 指引",
-        "检查错误的手动操作要求。",
+        "检查错误的手动操作要求；AGENTS.md 规则表与 .claude/rules 须和 .mdc 原稿一致（由 agent_rules.py sync 生成），AGENTS.md 不超过 32 KiB，CLAUDE.md 须导入 AGENTS.md，agent-gate 副本须与锁文件一致。",
         "文档或代码变化",
         "同本地条件",
         "block",
@@ -151,15 +151,46 @@ GATES = [
         "warn",
     ),
     (
+        "test-base-affected.py",
+        "测试基座必测案例",
+        "配置了 test_base 时，调用测试基座的影响分析命令，列出本次改动对应的必测案例、没有案例在管的改动和大范围改动，报告写到 .local/knowtrail/audit/。只提醒：没配置、找不到测试基座、分析失败或有缺口都不阻断；必测案例须在已部署的服务上通过测试基座执行。",
+        "有改动",
+        "同本地条件",
+        "warn",
+    ),
+    (
         "check-precipitate.sh",
         "待沉淀提示",
-        "重复同类项提醒人工沉淀。",
+        "重复同类项、待沉淀积压达到 5 条或最早一条超过 14 天只提醒；检查脚本执行异常会阻断。交付说明须写明「沉淀：有/无」。",
         "完整收尾",
+        "同本地条件",
+        "warn",
+    ),
+    (
+        "audit_draft.py",
+        "审计草稿",
+        "在 .local/knowtrail/audit/ 生成变更审计草稿：预填范围、检查结果、按路径命中的规则、按改动类型展开的核查项和测试引用提示；标「待填写」的由 Agent 核对后填。生成失败只提示，不改变门禁结果。",
+        "有改动",
         "同本地条件",
         "warn",
     ),
 ]
 CHILDREN = [
+    (
+        "agent_rules.py",
+        "规则同步与查询",
+        "规则正文只在 .mdc 维护：sync 生成 .claude/rules 与 AGENTS.md 规则表，--check 供 Agent 指引门禁核对；which 现读原稿，按改动路径打印命中规则的最新正文，供 Codex 和审查使用。",
+    ),
+    (
+        "claude-hook.py",
+        "Claude Code 钩子",
+        "改了 .mdc 后自动重新生成规则入口；新会话开始时列出工作区已有的未提交改动。只提醒和同步，任何情况都不拦截操作。",
+    ),
+    (
+        "agent-gate-vendor.py",
+        "长任务门禁副本核对",
+        "agent-gate 以 TestDock 为上游：核对副本与锁文件记录的文件摘要一致；--update 从本机的 TestDock 检出更新并重写锁文件。",
+    ),
     (
         "java_checks.py",
         "通用检查编排",
@@ -177,6 +208,11 @@ CHILDREN = [
 SCRIPT_PATHS = {
     "audit-change-scope.sh": "audit/audit-change-scope.sh",
     "lint-agent-docs.sh": "audit/lint-agent-docs.sh",
+    "audit_draft.py": "audit/audit_draft.py",
+    "test-base-affected.py": "audit/test-base-affected.py",
+    "agent-gate-vendor.py": "audit/agent-gate-vendor.py",
+    "agent_rules.py": "rules/agent_rules.py",
+    "claude-hook.py": "rules/claude-hook.py",
     "compile.sh": "build/compile.sh",
     "compile-audit.sh": "build/compile-audit.sh",
     "compile.cmd": "build/compile.cmd",

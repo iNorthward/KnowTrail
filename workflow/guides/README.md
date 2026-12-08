@@ -2,7 +2,7 @@
 title: 工作流阅读指南
 module: workflow
 type: guide
-updated: 2026-09-19
+updated: 2026-12-08
 sources:
   - AGENTS.md
   - workflow/README.md
@@ -15,7 +15,7 @@ sources:
 |---|---|
 | module | workflow |
 | type | guide |
-| updated | 2026-09-19 |
+| updated | 2026-12-08 |
 | sources | AGENTS.md · workflow/README.md |
 <!-- wiki:metadata:end -->
 
@@ -30,6 +30,8 @@ sources:
 | 开任务读什么 | [最小阅读集](agent-essentials.md)、[场景路由](task-routing.md) |
 | 不同改动如何核查 | golden-path 系列与 [跨模块说明](cross-module-playbook.md) |
 | 如何收尾 | [审计说明](change-audit-checklist.md)、[跨会话记录](agent-session-handoff.md) |
+| 长任务怎么保证做完 | [长任务门禁在开发侧的用法](long-task-gate.md) |
+| 开发和接口测试怎么衔接 | [与测试基座对接](test-base-link.md) |
 | Wiki 怎么写 | [文档模板](wiki-doc-template.md) |
 | 哪些规则由使用者决定 | [规则边界](rule-boundaries.md)、[项目上下文](java-project-context.md) |
 | Agent 如何执行接入 | [接入执行指南](project-adoption.md) |

@@ -41,6 +41,8 @@ LINT_VERSION=skip
 LINT_WIKI_INDEX=skip
 LINT_WIKI_STALE=skip
 PRECIPITATE_WARN=skip
+PRECIPITATE_BACKLOG=no
+TEST_BASE_AFFECTED=skip
 
 echo "== finish-audit ($SCOPE) =="
 echo "branch: $(git branch --show-current 2>/dev/null || echo unknown)"
@@ -85,7 +87,7 @@ if [ "$has_version_sql" = yes ]; then
     step_fail "$rc"
   fi
 else
-  echo "  → SKIP（无版本 SQL / entity 变更）"
+  echo "  → SKIP（无版本 SQL 变更）"
 fi
 
 echo ""
@@ -106,9 +108,19 @@ fi
 echo ""
 echo "--- Wiki format ---"
 if echo "${TAGS:-}" | rg -q '(^|,)(wiki|docs-only)(,|$)'; then
-  if "$AGENT_DIR/wiki/lint-wiki-format.sh"; then LINT_WIKI_FORMAT=ok; else LINT_WIKI_FORMAT=fail; fi
+  if "$AGENT_DIR/wiki/lint-wiki-format.sh"; then
+    LINT_WIKI_FORMAT=ok
+    step_ok
+  else
+    rc=$?
+    LINT_WIKI_FORMAT=fail
+    step_fail "$rc"
+  fi
+else
+  echo "  → SKIP（无 wiki 变更）"
 fi
 
+echo ""
 echo "--- 4/10 lint-wiki-symptoms ---"
 if echo "${TAGS:-}" | rg -q '(^|,)(wiki|docs-only)(,|$)'; then
   if "$AGENT_DIR/wiki/lint-wiki-symptoms.sh"; then
@@ -224,13 +236,31 @@ else
 fi
 
 echo ""
+# 只提醒不阻断：测试基座按本次改动算出的必测案例与测试缺口。没配置 test_base 时脚本自己报 skip。
+echo "--- test-base-affected ---"
+if [ "${FILES_CHANGED:-0}" = "0" ]; then
+  echo "  → SKIP（无改动）"
+elif TEST_BASE_OUT="$(python3 "$AGENT_DIR/audit/test-base-affected.py" ${SCOPE_ARG:+$SCOPE_ARG} 2>&1)"; then
+  echo "$TEST_BASE_OUT"
+  TEST_BASE_AFFECTED="$(echo "$TEST_BASE_OUT" | awk -F= '/^TEST_BASE_AFFECTED=/{print $2; exit}')"
+else
+  echo "$TEST_BASE_OUT"
+  TEST_BASE_AFFECTED=warn
+  echo "  → WARN（测试基座提醒执行异常，不阻断交付）"
+fi
+
+echo ""
 echo "--- precipitate ---"
 PRECIPITATE_WARN=no
 PRECIPITATE_STATUS=fail
-if PRECIP_OUT="$("$AGENT_DIR/wiki/check-precipitate.sh")"; then
+if PRECIP_OUT="$("$AGENT_DIR/wiki/check-precipitate.sh" 2>&1)"; then
   PRECIPITATE_STATUS=ok
   echo "$PRECIP_OUT"
   PRECIPITATE_WARN="$(echo "$PRECIP_OUT" | awk -F= '/^PRECIPITATE_WARN=/{print $2; exit}')"
+  PRECIPITATE_BACKLOG="$(echo "$PRECIP_OUT" | awk -F= '/^PRECIPITATE_BACKLOG=/{print $2; exit}')"
+else
+  echo "$PRECIP_OUT"
+  echo "  → FAIL（沉淀检查执行异常）"
 fi
 
 echo ""
@@ -255,13 +285,32 @@ echo "LINT_WORKFLOW_VERSION=$LINT_VERSION"
 echo "LINT_WIKI_INDEX=$LINT_WIKI_INDEX"
 echo "LINT_WIKI_STALE=$LINT_WIKI_STALE"
 echo "PRECIPITATE_WARN=${PRECIPITATE_WARN:-no}"
+echo "PRECIPITATE_BACKLOG=${PRECIPITATE_BACKLOG:-no}"
+echo "TEST_BASE_AFFECTED=${TEST_BASE_AFFECTED:-warn}"
+
+# 审计草稿：检查结果、命中规则和按改动类型展开的核查项先填好，「待填写」留给 Agent。生成失败只提示，不改变门禁结果。
+AUDIT_DRAFT=none
+if [ "${FILES_CHANGED:-0}" != "0" ]; then
+  if DRAFT_OUT="$(python3 "$AGENT_DIR/audit/audit_draft.py" ${SCOPE_ARG:+$SCOPE_ARG} \
+      "CHECK_BRANCH=$CHECK_BRANCH" "LINT_AGENT_DOCS=$LINT_AGENT_DOCS" "LINT_WIKI_SYMPTOMS=$LINT_WIKI_SYMPTOMS" \
+      "LINT_WIKI_FORMAT=$LINT_WIKI_FORMAT" "LINT_AGENT_DIFF=$LINT_DIFF" "COMPILE=$COMPILE" "LINT_HTTP=$LINT_HTTP" \
+      "LINT_INDEX=$LINT_INDEX" "LINT_WORKFLOW_VERSION=$LINT_VERSION" "LINT_WIKI_INDEX=$LINT_WIKI_INDEX" \
+      "EXTRA_CHECKS=$EXTRA_STATUS" "PRECIPITATE_WARN=${PRECIPITATE_WARN:-no}" \
+      "PRECIPITATE_BACKLOG=${PRECIPITATE_BACKLOG:-no}" "TEST_BASE_AFFECTED=${TEST_BASE_AFFECTED:-warn}" 2>&1)"; then
+    AUDIT_DRAFT="$(echo "$DRAFT_OUT" | awk -F= '/^AUDIT_DRAFT=/{print $2; exit}')"
+  else
+    echo "$DRAFT_OUT"
+    AUDIT_DRAFT=failed
+  fi
+fi
+echo "AUDIT_DRAFT=${AUDIT_DRAFT:-failed}"
 echo ""
 echo "SEMANTIC_REVIEW=${SEMANTIC_REVIEW:-pending}"
 echo "TAGS 仅列出脚本识别到的线索；none 或缺少某项不表示没有相关风险。"
 echo "SEMANTIC_REVIEW=pending 表示需由 Agent 按实际 diff 核对行为与适用规则，并在变更审计记录依据。"
 echo "脚本通过只代表已执行的自动检查通过，不代表语义审阅完成；不据此决定是否启用其他 Agent 或审查工具。"
 echo "未执行或不可用的检查必须如实说明，不能标记为通过。"
-echo "下一步：输出《变更审计》模板；P0/P1 全清后输出《最终交付清单》"
+echo "下一步：打开 AUDIT_DRAFT 指向的草稿，把「待填写」逐项填完后作为《变更审计》输出（failed 或 none 时按 workflow/templates/change-audit.md 手填）；P0/P1 全清后输出《最终交付清单》"
 
 FINISH_FAIL=0
 for s in "$LINT_HTTP" "$LINT_INDEX" "$LINT_WIKI_FORMAT" "$CHECK_BRANCH" "$LINT_AGENT_DOCS" "$LINT_WIKI_SYMPTOMS" "$LINT_DIFF" "$COMPILE" "$LINT_VERSION" "$LINT_WIKI_INDEX" "$PRECIPITATE_STATUS" "$EXTRA_STATUS"; do
