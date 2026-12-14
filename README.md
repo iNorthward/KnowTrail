@@ -30,7 +30,7 @@
 ```text
 AGENTS.md                  Agent 入口：启用的规则、本仓库验证、生成物
 CLAUDE.md                  Claude Code 入口，只导入 AGENTS.md
-.cursor/rules/             内核 + 项目规范入口（规则原稿）
+.cursor/rules/             内核 + 项目规范入口（规则原稿；custom/ 团队追加，local/ 本机追加）
 .claude/rules/             由规则原稿生成，供 Claude Code 按路径加载
 .claude/ .codex/ .cursor/  三个工具的钩子配置
 agent-gate/                长任务门禁（TestDock 的副本，版本已锁定）
@@ -38,7 +38,7 @@ workflow/
   task-start.md            五问、加载顺序与最小阅读
   project-setup.md         Agent 收集、确认与落实项目资料的规程
   guides/                  工作步骤和场景核查说明
-  scripts/                 收尾入口 + audit/build/java/sql/wiki/lib 分类
+  scripts/                 收尾入口（finish-audit.sh、ci-lint.sh）+ audit/build/java/rules/sql/wiki/lib 分类
   templates/               审计、交付、handoff、可选 SQL 示例
   dashboard/               工作流看板（附带功能）
   config.json              路径、构建、检查配置
@@ -51,6 +51,7 @@ wiki/
   database/                实际数据字典
   common/                  公共知识与待沉淀记录
   templates/               五类文档模板
+.local/knowtrail/          本机的进度、审计草稿、证据和门禁状态（不进 Git）
 ```
 
 ## 接入你的项目
@@ -82,7 +83,9 @@ Agent 负责调查、配置、冲突处理、实施和检查，你不需要逐�
 | Claude Code | `CLAUDE.md` → `AGENTS.md` | 读生成的 `.claude/rules/`，读写到匹配文件时加载 |
 | Codex | `AGENTS.md` | Agent 执行 `agent_rules.py which`，现读命中的规则 |
 
-长任务门禁是按需安装的，在三个工具里都靠停止钩子续跑。钩子要先在各工具里信任才会执行（Codex 逐条信任，grok 信任目录），装好后让 Agent 在该工具里做一次自检。说明见 [长任务门禁在开发侧的用法](workflow/guides/long-task-gate.md)。
+增删或修改规则只改 `.cursor/rules/` 下的 `.mdc`，然后执行 `python3 workflow/scripts/rules/agent_rules.py sync` 重新生成另外两处。项目自己的规则放 `.cursor/rules/custom/`（进 Git），个人本机规则放 `.cursor/rules/local/`（不进 Git）；这两层只能追加，不能关掉已启用规则包的硬检查。
+
+长任务门禁是按需安装的，在三个工具里都靠停止钩子续跑。钩子要先在各工具里信任才会执行（Codex 逐条信任，grok 信任目录），装好后让 Agent 在该工具里做一次自检。Cursor 没有会话开始事件，开工时由 Agent 按 AGENTS.md 自己执行一次 `remind`。说明见 [长任务门禁在开发侧的用法](workflow/guides/long-task-gate.md)。
 
 ## 和 TestDock 一起用
 
@@ -130,7 +133,7 @@ python3 workflow/dashboard/serve.py
 
 [Agent 接入执行指南](workflow/guides/project-adoption.md) · [Agent 项目补充规程](workflow/project-setup.md) · [长任务门禁](workflow/guides/long-task-gate.md) · [与测试基座对接](workflow/guides/test-base-link.md)
 
-项目检查在本地执行，不配置 GitHub 自动检查。
+项目检查在本地执行，不配置 GitHub 自动检查。需要在 CI 里跑时，调用同一条检查链 `bash workflow/scripts/ci-lint.sh --base=<sha>`，不要另写一套。
 
 ## License
 
