@@ -343,12 +343,11 @@ def render(root=ROOT):
     )
     if template.count("__WORKFLOW_DATA__") != 1:
         raise ValueError("Expected exactly one data placeholder")
-    icon = (root / "workflow/dashboard/assets/workflow-mark.svg").read_bytes()
-    icon_url = "data:image/svg+xml;base64," + base64.b64encode(icon).decode("ascii")
-    header_icon = icon.replace(b"#343631", b"#faf9f5")
-    header_url = "data:image/svg+xml;base64," + base64.b64encode(header_icon).decode(
-        "ascii"
-    )
+
+    def svg_url(name):
+        asset = root / "workflow/dashboard/assets" / name
+        return "data:image/svg+xml;base64," + base64.b64encode(asset.read_bytes()).decode("ascii")
+
     for path in re.findall(r'data-source="([^"]+)"', template):
         if "${" not in path and path not in build_data(root)["sources"]:
             template = re.sub(
@@ -359,8 +358,8 @@ def render(root=ROOT):
                 template,
             )
     return (
-        template.replace("__BRAND_HEADER_ICON__", header_url)
-        .replace("__BRAND_ICON__", icon_url)
+        template.replace("__BRAND_ICON__", svg_url("workflow-mark.svg"))
+        .replace("__TRAIL_ART__", svg_url("trail.svg"))
         .replace("__WORKFLOW_DATA__", data)
     )
 

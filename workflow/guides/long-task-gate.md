@@ -2,13 +2,14 @@
 title: 长任务门禁在开发侧的用法
 module: workflow
 type: guide
-updated: 2026-12-08
+updated: 2026-12-14
 sources:
   - agent-gate/README.md
   - agent-gate/project.json
   - workflow/agent-gate.lock.json
   - workflow/scripts/audit/agent-gate-vendor.py
   - AGENTS.md
+  - agent-gate/agent_gate.py
 ---
 
 <!-- wiki:metadata:start -->
@@ -18,15 +19,15 @@ sources:
 |---|---|
 | module | workflow |
 | type | guide |
-| updated | 2026-12-08 |
-| sources | agent-gate/README.md · agent-gate/project.json · workflow/agent-gate.lock.json · workflow/scripts/audit/agent-gate-vendor.py · AGENTS.md |
+| updated | 2026-12-14 |
+| sources | agent-gate/README.md · agent-gate/project.json · workflow/agent-gate.lock.json · workflow/scripts/audit/agent-gate-vendor.py · AGENTS.md · agent-gate/agent_gate.py |
 <!-- wiki:metadata:end -->
 
 ## 前提
 
 `agent-gate/` 解决一件事：交代给 Agent 的长任务要跑完，并且拿证据交差。它来自 TestDock，在那边管「验收源项目」；带进 KnowTrail 之后，同一套命令管开发侧的长任务。命令和已知限制以 `agent-gate/README.md` 为准，本文只写开发侧的差别。
 
-门禁是按需启用的：接入项目默认不装，用户要才装。装了就要连停止钩子一起装并在各工具里信任，只有目录没有钩子时没人检查清单，门禁不起作用。KnowTrail 本体带着装好的一套，供接入时取用和回归验证。
+门禁是按需启用的：接入项目默认不装，用户要才装。启用时要同时安装停止钩子，并按客户端提示审阅配置。仅复制目录无法自动检查清单。KnowTrail 本仓已带有钩子配置，供接入时参考和回归验证。
 
 三档收尾和门禁是两回事。收尾表决定一次改动要过哪些检查；门禁只管「用户交代的清单做没做完」。门禁不决定档位，轻量和单点任务不用它。
 
@@ -58,7 +59,8 @@ Agent 开一个门禁任务，登记三项。每个接口改完后把编译和�
 ## 验证
 
 - `python3 agent-gate/agent_gate.py doctor`：钩子和状态目录两项应为 passed。开发仓库没有源项目，`sources` 一项会显示 incomplete，整体状态因此不是 ready，这是预期结果，不要为了让它变绿去登记一个不存在的源项目。
-- 在用到的每个工具里各做一次 `selftest`，确认该工具真的执行停止钩子：让 Agent 只执行 `selftest` 就结束，之后 `status` 里「钩子拦截」应不少于 1 次。Codex 要逐条信任项目钩子（SessionStart 和 Stop 各一条），grok 要信任项目目录；没信任时钩子不执行，也不报错。没做过自检的工具，不能说门禁在它上面生效。
+- 在每个实际使用的客户端分别做一次 `selftest`。让 Agent 只执行 `selftest` 就结束，随后核对 `status` 里的「钩子拦截」是否至少为 1 次。未经自检的客户端应标为未验证。
+- 本仓的 Claude Code 和 Codex 配置含 `SessionStart` 与 `Stop`。Cursor 配置只有 `stop`，所以会话开始时由 Agent 依照 `AGENTS.md` 主动执行 `remind`。这里描述的是仓库配置，各工具的实际行为以自检为准。
 - `python3 workflow/scripts/audit/agent-gate-vendor.py`：副本与锁文件一致。`lint-agent-docs.sh` 也会跑这一项。
 - `python3 -m unittest discover -s agent-gate/tests`。
 

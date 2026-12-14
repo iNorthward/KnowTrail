@@ -13,16 +13,98 @@
 @media print{header,.sidebar,.toolbar,.tabs,.source,.hero-bottom,.dialog{display:none}.layout{display:block}main{padding:0;max-width:none}section{break-inside:avoid}body{font-size:11px}.gate{break-inside:avoid}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 .diagram-heading{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:24px 0 10px}.diagram-heading span{font-size:12px;color:var(--muted)}.diagram-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:9px;background:var(--panel)}.flow-diagram{width:100%;min-width:720px;display:block}.flow-node{cursor:pointer;outline:none}.flow-node rect{fill:var(--bg);stroke:var(--line);stroke-width:1.5}.flow-node:hover rect,.flow-node:focus-visible rect{stroke:var(--accent);stroke-width:3}.flow-node[aria-pressed="true"] rect{fill:#efe0d5;stroke:var(--deep);stroke-width:2}.flow-node text{fill:var(--ink);font-size:16px;pointer-events:none}.flow-node .flow-number{font:12px var(--mono);fill:var(--deep)}.flow-node .flow-caption{font-size:12px;fill:var(--muted)}.flow-edge{fill:none;stroke:#b0a79a;stroke-width:2}.flow-return{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:6 5}.flow-label{font-size:11px;fill:var(--muted)}.stage-detail{padding:22px;border:1px solid var(--line);border-top:0;border-radius:0 0 9px;background:#fff8;margin-bottom:18px}.stage-detail h3{margin:8px 0}.stage-detail p{font-size:13px;margin:8px 0}.stage-detail .stage-output{padding:10px 13px;background:var(--panel);border-radius:5px}.stage-detail nav{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}.stage-controls{display:flex;justify-content:space-between;gap:10px;margin-top:17px}.stage-controls button{font-size:12px}.stage-controls button:disabled{opacity:.35;cursor:default}
+/* Match the field guide palette to the book and the path. */
+:root{--deep:#9e482a;--teal:#19685d;--dark:#113e38;--accent:#d37344}
+.brand{gap:10px;white-space:nowrap}
+.brand small{font:11px var(--mono);letter-spacing:.08em;margin-left:8px;color:#b5cfc5}
+.topmeta{display:flex;align-items:center;gap:16px;color:#d1e3da}
+.topmeta button{color:var(--bg);background:none;font:13px/1.4 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;padding:6px 11px;border:1px solid #ffffff54;border-radius:6px}
+.topmeta button:hover{background:#ffffff16}
+.topmeta button:disabled{opacity:.7;cursor:wait}
+.cover{display:grid;align-items:center;grid-template-columns:minmax(0,1.25fr) minmax(250px,1fr);gap:22px;padding:0 0 38px}
+.cover-art{width:100%;height:auto;max-width:450px;justify-self:end;display:block}
+.cover .eyebrow{color:var(--teal)}
+.cover h1{color:#173d37;letter-spacing:-.035em;font-size:clamp(36px,4vw,55px);margin:12px 0 16px}
+.cover .lede{font-size:15px;line-height:1.8;color:#515851;margin-bottom:0;max-width:28em}
+.cover .hero-bottom{margin:23px 0 0;gap:10px}
+.cover .button{font-weight:500;background:transparent;color:var(--teal);border-color:#adcbc1;padding:10px 15px}
+.cover .primary{background:var(--teal);color:white;border-color:var(--teal)}
+.cover .button:hover{background:#e1eee6}
+.cover .primary:hover{background:#14574e}
+.summary-strip{margin-bottom:26px;padding:18px 0}
+.summary-strip>div{display:flex;align-items:center}
+.summary-strip strong{color:var(--teal)}
+.summary-strip span{font-size:13px}
+.sidebar nav a.active,.tabs button[aria-pressed=true]{color:var(--teal);background:#e2eee6}
+.sidebar nav a.active .num{color:var(--teal)}
+.scenario-result li{margin-block:6px}
+.scenario-result .pill{color:#15584f;background:#e6f1eb;border-color:#c8e0d3}
+.scenario-result .pill.inactive{background:var(--panel);border-color:var(--line);color:var(--muted)}
+#update-status{position:fixed;z-index:20;bottom:16px;right:20px;max-width:min(460px,calc(100% - 40px));background:var(--bg);border:1px solid var(--line);padding:12px 16px;border-radius:8px;box-shadow:0 5px 24px #173d371a}
+@media(min-width:701px) and (max-width:900px){
+  .cover{grid-template-columns:minmax(0,1fr) 34%;gap:10px}
+  .cover .hero-bottom{gap:7px}
+  .cover .button{padding-inline:9px;font-size:12px}
+  .summary-strip>div{padding:0 10px}
+}
+@media(max-width:700px){
+  .brand small,.topmeta>span{display:none}
+  .topmeta button{font-size:12px;padding:6px 9px}
+  .cover{grid-template-columns:1fr;gap:0;position:relative;padding-bottom:25px}
+  .cover h1{font-size:clamp(27px,6.9vw,36px);margin:15px 0 18px}
+  .cover .lede{font-size:14px;max-width:none}
+  .cover .hero-bottom{margin-top:17px}
+  .cover .button{padding:10px 12px}
+  .cover-art{position:absolute;width:31%;top:29px;right:0;max-width:158px;pointer-events:none}
+  .summary-strip{padding:14px 0;margin-bottom:10px}
+  .summary-strip>div{display:block}
+  .summary-strip strong{margin:0 0 3px;line-height:1.2}
+  .summary-strip span{font-size:12px}
+}
+@media(min-width:510px) and (max-width:700px){
+  .cover .lede{max-width:63%}
+  .cover-art{top:35px}
+}
+@media(max-width:600px){
+  .sidebar nav{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+  .sidebar nav a{text-align:center;white-space:normal;padding:7px 2px}
+}
+@media(max-width:365px){
+  .cover h1{font-size:24px}
+  .cover .button{font-size:12px;padding:10px}
+  .brand{font-size:17px}
+}
+@media print{.cover .hero-bottom,.cover-art,#update-status{display:none}.cover{display:block}}
 </style>
 </head>
 <body>
-<header><div class="brand"><img class="mark" src="__BRAND_HEADER_ICON__" alt="" width="34" height="34"> 知序 · KnowTrail <span style="color:#9d9589;font:12px var(--mono);margin-left:6px">/ AGENT WORKFLOW</span></div><span class="topmeta">LOCAL REFERENCE · <span id="short-hash"></span></span></header>
+<header>
+  <div class="brand"><img class="mark" src="__BRAND_ICON__" alt="" width="34" height="34"> 知序 · KnowTrail <small>JAVA WORKFLOW</small></div>
+  <div class="topmeta">
+    <span><span id="board-mode">离线快照</span> · <span id="short-hash"></span></span>
+    <button type="button" id="refresh-workflow">更新说明</button>
+  </div>
+</header>
 <div class="layout">
-<aside class="sidebar"><div class="eyebrow">工作流导航<br>From request to delivery</div><nav aria-label="页面导航"><a href="#overview" class="active"><span class="num">01</span>流程总览</a><a href="#rules"><span class="num">02</span>规则与加载</a><a href="#scenarios"><span class="num">03</span>场景演示</a><a href="#gates"><span class="num">04</span>门禁与脚本</a><a href="#delivery"><span class="num">05</span>审阅与交付</a><a href="#sources"><span class="num">06</span>来源与维护</a></nav><small>用户描述需求，Agent 执行流程。<br>规则决定行为，脚本提供证据。<br><br>离线可读 · 无外部依赖</small></aside>
+<aside class="sidebar"><div class="eyebrow">工作流导航<br>Workflow guide</div><nav aria-label="页面导航"><a href="#overview" class="active"><span class="num">01</span>流程总览</a><a href="#rules"><span class="num">02</span>规则与加载</a><a href="#scenarios"><span class="num">03</span>场景演示</a><a href="#gates"><span class="num">04</span>门禁与脚本</a><a href="#delivery"><span class="num">05</span>审阅与交付</a><a href="#sources"><span class="num">06</span>来源与维护</a></nav><small>根据改动选择检查。<br>规则快照仅供参考。<br><br>离线可读 · 无外部依赖</small></aside>
 <main>
-<div class="eyebrow">KNOWTRAIL / WORKFLOW BOARD</div><h1>从一句需求，<br>到有据可查的<em>交付。</em></h1><p class="lede">把固定规则、按需加载与代码完成后的检查串在一起。看清每一步何时发生、为什么执行，以及什么问题会阻断交付。</p>
-<div class="hero-bottom"><a class="button primary" href="#overview">查看完整流程 ↗</a><a class="button" href="#gates">浏览门禁脚本</a><button class="button" id="refresh-workflow">更新看板 ↻</button><span class="pill">规则快照 · 非运行报告</span></div><p class="note">离线文件可直接阅读；本地看板支持一键更新，完成后提供 Agent 校对提示词。</p>
-<div class="summary-strip"><div><strong>3</strong><span>任务档位 / 按改动判断</span></div><div><strong id="pack-total">4</strong><span>启用 Packs / 按需取并集</span></div><div><strong>4</strong><span>Python 检查器 / 嵌入 diff 门禁</span></div></div>
+<div class="cover">
+  <div>
+    <div class="eyebrow">知序工作流看板 &nbsp; / &nbsp; KNOWTRAIL</div>
+    <h1>这次改动，<br>要做哪些<em>检查？</em></h1>
+    <p class="lede">从一个 Java 开发场景出发，查看需要加载的规则、验证步骤和交付依据。演示只展示流程，不会执行检查。</p>
+    <div class="hero-bottom">
+      <a class="button primary" href="#scenarios" data-example="mapper">修改已有查询 ↗</a>
+      <a class="button" href="#scenarios" data-example="api">新增 HTTP 接口 ↗</a>
+    </div>
+  </div>
+  <img class="cover-art" src="__TRAIL_ART__" alt="" width="500" height="352">
+</div>
+<div class="summary-strip">
+  <div><strong>3</strong><span>任务档位</span></div>
+  <div><strong id="pack-total"></strong><span>已启用规则包</span></div>
+  <div><strong id="scenario-total"></strong><span>开发场景</span></div>
+</div>
 <section id="overview"><div class="section-head"><div><div class="eyebrow">01 / THE FLOW</div><h2>先判断，再按需展开</h2><p>档位由 Agent 判断；已启用的规则与索引核查不会因为轻量而豁免。</p></div><div class="tabs" id="tier-tabs" aria-label="任务档位"><button data-tier="light" aria-pressed="false">轻量</button><button data-tier="point" aria-pressed="false">单点</button><button data-tier="full" aria-pressed="true">完整</button></div></div>
 <div id="tier-description" class="route-banner" aria-live="polite"></div><div class="diagram-heading"><strong>交互式流程图</strong><span>点选阶段查看详情 · 虚线表示修复后重走</span></div><div class="diagram-scroll" tabindex="0" aria-label="工作流图，可横向滚动"><svg id="flow" class="flow-diagram" viewBox="0 0 940 365" role="group" aria-label="工作流阶段"></svg></div><div id="stage-detail" class="stage-detail" aria-live="polite"></div>
 <div class="questions"><div><b>QUESTION 01</b>交付物是什么？</div><div><b>QUESTION 02</b>最少改几个文件？</div><div><b>QUESTION 03</b>改表结构或关联？</div><div><b>QUESTION 04</b>动受保护数据？</div><div><b>QUESTION 05</b>新增代码读取的配置？</div></div>
@@ -32,37 +114,46 @@
 <div class="baseline"><h3>三个工具，同一份规则</h3><p>规则正文只在 <code>.cursor/rules/*.mdc</code>；<code>agent_rules.py sync</code> 生成 <code>.claude/rules/</code> 和 AGENTS.md 规则表。</p><p>Cursor 按 alwaysApply / globs 注入。Claude Code 读 CLAUDE.md（导入 AGENTS.md）和生成的 .claude/rules。Codex 读 AGENTS.md，再用 <code>agent_rules.py which</code> 现读命中的规则。三者遇到语义钩子命中都须补读，不能只依赖路径。</p></div>
 <div class="toolbar"><label class="screenreader" for="rule-search">搜索规则名称、触发条件或路径</label><input id="rule-search" class="search" type="search" placeholder="搜索规则、触发条件或路径，例如：Entity / Job / SQL"><span class="pill" id="rule-count"></span></div><div class="pack-grid" id="packs"></div><p class="note">加载规则与执行具体检查是两件事。已确认 ID 回查也要加载索引规则，再按规则例外判断是否跳过覆盖核查。</p></section>
 <section id="scenarios"><div class="section-head"><div><div class="eyebrow">03 / WALK THROUGH</div><h2>把规则放进具体改动</h2><p>选择一个典型场景，查看判档依据与额外动作。</p></div></div>
-<div class="scenario"><div class="scenario-input"><label for="scenario-select"><strong>这次准备改什么？</strong></label><select id="scenario-select"><option value="config">版本目录里插入 配置数据</option><option value="job">修改已有 Java Job</option><option value="mapper">修改已有业务 Mapper SQL</option><option value="entity">Java Entity + 对应表结构变更</option><option value="api">新增 Java HTTP 接口</option><option value="newjob">新增 Java Job Handler</option><option value="blade">修改 Spring 模块单点逻辑</option></select><p id="scenario-assumption"></p><p class="note">演示基于这里列出的范围。实际执行按完整 diff 重新判断；它不会执行脚本，也不代表任何检查已通过。</p></div><div id="scenario-result" class="scenario-result" aria-live="polite"></div></div></section>
+<div class="scenario"><div class="scenario-input"><label for="scenario-select"><strong>这次准备改什么？</strong></label><select id="scenario-select"><option value="config">在版本目录中新增配置数据</option><option value="job">修改已有 Java Job</option><option value="mapper" selected>修改已有业务 Mapper SQL</option><option value="entity">Java Entity + 对应表结构变更</option><option value="api">新增 Java HTTP 接口</option><option value="newjob">新增 Java Job Handler</option><option value="blade">修改 Spring 模块单点逻辑</option></select><p id="scenario-assumption"></p><p class="note">演示基于这里列出的范围。实际执行按完整 diff 重新判断；它不会执行脚本，也不代表任何检查已通过。</p></div><div id="scenario-result" class="scenario-result" aria-live="polite"></div></div></section>
 <section id="gates"><div class="section-head"><div><div class="eyebrow">04 / GATES & CHECKERS</div><h2>代码写完，接下来发生什么</h2><p>顺序来自实际调用。展开 diff 门禁查看 Python 子检查。</p></div><div class="tabs" id="chain-tabs" aria-label="执行环境"><button data-chain="local" aria-pressed="true">本地完整收尾</button><button data-chain="ci" aria-pressed="false">CI 检查</button></div></div>
 <div id="chain-note" class="route-banner"></div><div class="toolbar"><label class="screenreader" for="gate-search">搜索门禁</label><input id="gate-search" class="search" type="search" placeholder="搜索脚本、检查能力或 Python 名称"><label class="screenreader" for="gate-kind">筛选结果类型</label><select id="gate-kind"><option value="all">全部检查</option><option value="block">硬阻断</option><option value="warn">提示 / 警告</option></select><span class="pill" id="gate-count"></span></div><div id="gates-list" class="gate-list"></div>
 <p class="note">序号为调用顺序，不表示每次都会执行。完整收尾先识别范围，失败立即停止；后续检查尽量跑完再汇总失败。轻量 / 单点的收尾组合见上方档位视图。</p></section>
 <section id="delivery"><div class="section-head"><div><div class="eyebrow">05 / REVIEW & DELIVERY</div><h2>脚本之外，仍要判断</h2><p>自动扫描能给出证据，但不能证明业务口径、并发或查询计划正确。</p></div></div>
 <div class="manual-grid"><div class="manual-card"><span class="pill manual">人工 / Agent 核查</span><h3 style="margin-top:13px">查询与业务语义</h3><p>核对 JOIN 来源、数据归属、索引覆盖、循环规模、幂等与失败可见性。索引 DDL 提示不等于索引覆盖已验证。</p></div><div class="manual-card"><span class="pill manual">条件审查</span><h3 style="margin-top:13px">按风险选择审阅</h3><p>先清 lint / compile 失败。快速收尾自审；涉及权限、数据或并发行为变化时，按实际风险补充审阅。</p></div><div class="manual-card"><span class="pill block">P0 / P1 必须清零</span><h3 style="margin-top:13px">审计 → 最终交付</h3><p>完整档先给《变更审计》，修复后再审。P0 / P1 清零才给《最终交付清单》；P2 可登记遗留，接口文档 和索引命中须明示。</p></div></div>
 <div class="route-banner"><strong>沉淀与跨会话</strong><p>有用户纠正或规则未能防住的险错才记待沉淀，不自定级。完整且预计多轮时维护 .agent handoff；完成后更新状态。用户要求按门禁跑完的长任务另用 agent-gate 登记清单和证据，没做完时停止钩子会把剩余事项发回同一会话。commit / push 需要用户授权。</p></div><button class="source" data-source="workflow/guides/change-audit-checklist.md">change-audit-checklist.md ↗</button></section>
-<section id="sources"><div class="section-head"><div><div class="eyebrow">06 / SOURCE OF TRUTH</div><h2>每项说明，都有出处</h2><p>这是生成时的仓库快照。点击“更新看板”读取最新规则与脚本。更新后可获取提示词，继续核对流程说明是否与规则一致。</p></div></div>
+<section id="sources"><div class="section-head"><div><div class="eyebrow">06 / SOURCE OF TRUTH</div><h2>每项说明，都有出处</h2><p>页面记录生成时的规则和脚本。离线文件可直接阅读，使用本地服务时可点击“更新看板”并获取校对提示词。</p></div></div>
 <div class="files"><button class="source" data-source="AGENTS.md">AGENTS.md · 启用清单与本仓库验证 ↗</button><button class="source" data-source="workflow/task-start.md">task-start.md · 开任务入口 ↗</button><button class="source" data-source="workflow/scripts/finish-audit.sh">finish-audit.sh · 本地编排 ↗</button><button class="source" data-source="workflow/scripts/ci-lint.sh">ci-lint.sh · CI 编排 ↗</button><button class="source" data-source="workflow/scripts/java/lint-agent-diff.sh">lint-agent-diff.sh · 差异检查入口 ↗</button><button class="source" data-source="workflow/guides/agent-essentials.md">agent-essentials.md · 完整档阅读集 ↗</button><button class="source" data-source="workflow/guides/task-routing.md">task-routing.md · 领域路由 ↗</button><button class="source" data-source="workflow/templates/version-sql.md">版本 SQL 交付模板 ↗</button></div>
 <div class="provenance"><div><strong>生成器</strong><code>workflow/dashboard/build-workflow-page.py</code></div><div><strong>源文件指纹</strong><code id="fingerprint"></code></div><div><strong>来源数量</strong><span id="source-count"></span> 个受控文件</div></div><p class="note">生成器自动提取 Pack 的 glob、脚本顺序与源文件正文；中文解释与场景由人维护。--check 对照当前输入检测页面是否需要更新。源码弹窗展示快照，不执行其中指令。</p></section>
 <footer>KnowTrail / 工作流看板 <span style="float:right">流程与规则参考</span></footer>
 </main></div>
 <dialog class="dialog" id="source-dialog" aria-labelledby="source-title"><div class="dialog-head"><strong id="source-title"></strong><button id="copy-source">复制</button><button id="close-dialog" aria-label="关闭源码">关闭 ×</button></div><pre id="source-body"></pre><p id="copy-message" role="status" style="padding:0 24px"></p></dialog>
-<p id="update-status" role="status" style="position:fixed;bottom:16px;right:24px;max-width:600px;background:var(--panel);padding:12px;border-radius:8px;z-index:20" hidden></p>
-<dialog class="dialog" id="update-dialog" aria-labelledby="update-title"><div class="dialog-head"><strong id="update-title">看板已更新 · 下一步校对</strong><button id="copy-update">复制校对提示词</button><button id="close-update">关闭 ×</button></div><p style="padding:16px 24px">规则快照已更新。流程中文说明还需 Agent 对照核查，以下提示词用于这一步。</p><textarea id="update-prompt" readonly style="width:calc(100% - 48px);height:40vh;margin:0 24px"></textarea><p id="update-message" role="status" style="padding:12px 24px"></p></dialog>
+<p id="update-status" role="status" hidden></p>
+<dialog class="dialog" id="update-dialog" aria-labelledby="update-title"><div class="dialog-head"><strong id="update-title">看板已更新 · 下一步校对</strong><button id="copy-update">复制校对提示词</button><button id="close-update">关闭 ×</button></div><p style="padding:16px 24px">规则快照已更新。以下提示词可用于核对流程说明是否仍然准确。</p><textarea id="update-prompt" readonly style="width:calc(100% - 48px);height:40vh;margin:0 24px"></textarea><p id="update-message" role="status" style="padding:12px 24px"></p></dialog>
 <script type="application/json" id="workflow-data">__WORKFLOW_DATA__</script>
 <script>
 'use strict';
 const D=JSON.parse(document.getElementById('workflow-data').textContent);
 const $=id=>document.getElementById(id);
+const token=document.querySelector('meta[name="dashboard-token"]')?.content;
+if(token){
+ $('board-mode').textContent='本地看板';
+ $('refresh-workflow').textContent='更新看板 ↻';
+}
 $('refresh-workflow').addEventListener('click',async()=>{
- const button=$('refresh-workflow'),status=$('update-status');status.hidden=false;
- const token=document.querySelector('meta[name="dashboard-token"]')?.content;
- if(!token){status.textContent='当前为离线页面。请运行 python3 workflow/dashboard/serve.py，并打开终端中的地址后更新。';return;}
+ const button=$('refresh-workflow'),status=$('update-status');
+ if(!token){
+  status.textContent='离线快照仅供阅读。要更新，请在项目根目录运行 python3 workflow/dashboard/serve.py 并打开终端显示的地址。';
+  status.hidden=!status.hidden;
+  return;
+ }
+ status.hidden=false;
  button.disabled=true;status.textContent='正在读取规则并更新看板…';
  try {
   const response=await fetch('/api/update',{method:'POST',headers:{'X-Dashboard-Token':token}});
   const result=await response.json();if(!response.ok)throw new Error(result.error||'更新失败');
   Object.assign(D,result.data);$('fingerprint').textContent=D.fingerprint;$('short-hash').textContent=D.fingerprint.slice(0,7);$('source-count').textContent=Object.keys(D.sources).length;$('pack-total').textContent=D.packs.length;
   renderPacks();renderGates();setTier(activeTier);renderScenario();
-  status.textContent='看板已更新 · '+D.fingerprint;$('update-prompt').value=result.prompt;$('update-dialog').showModal();
+  status.hidden=true;$('update-prompt').value=result.prompt;$('update-dialog').showModal();
  }catch(error){status.textContent='更新未完成：'+error.message;}finally{button.disabled=false;}
 });
 $('close-update').addEventListener('click',()=>$('update-dialog').close());
@@ -109,11 +200,19 @@ function setTier(key){activeTier=key;activeStage=0;const t=tiers[key];document.q
 $('tier-tabs').addEventListener('click',e=>{if(e.target.dataset.tier)setTier(e.target.dataset.tier)});setTier('full');
 function renderPacks(){const q=$('rule-search').value.trim().toLowerCase();const packs=D.packs.filter(p=>JSON.stringify(p).toLowerCase().includes(q));$('rule-count').textContent=`${packs.length} / ${D.packs.length} PACKS`;$('packs').innerHTML=packs.map(p=>`<article class="pack"><h3>${esc(p.name)} ${badge(p.baseline?'manual':'',p.baseline?'基线加载':'按需加载')}</h3><p class="trigger">${esc(p.trigger)}</p><p>${esc(p.purpose)}</p><details><summary>查看路径匹配 ${p.globs.length?'· '+p.globs.length+' 项':''}</summary>${p.globs.length?'<ul>'+p.globs.map(g=>`<li><code>${esc(g)}</code></li>`).join('')+'</ul>':'<p>无 glob；按会话基线或语义钩子加载。</p>'}</details>${sourceButton(p.source)}</article>`).join('')||'<div class="empty">没有匹配的规则，试试 Java、SQL 或 Wiki。</div>';}
 $('rule-search').addEventListener('input',renderPacks);renderPacks();
-const scenarios={"config": ["light", "只改配置数据；启用版本 SQL 时执行交付规则。", ["version-sql", "index"], ["不新建专题 Wiki。", "按启用的版本约定提供正向与回滚。", "diff 扫描与待沉淀检查。"]], "job": ["point", "修改已有 Job，不新增处理器。", ["java", "index"], ["读同类实现。", "检查批量上界、幂等与失败可见性。", "编译受影响模块。"]], "mapper": ["point", "修改已有 Mapper 查询。", ["java", "index"], ["核对项目数据归属规则。", "检查 JOIN、过滤、排序的索引覆盖。", "沿实际持久化框架实现并验证。"]], "entity": ["full", "Entity 与表结构一起变化。", ["java", "wiki", "index", "version-sql"], ["先设计影响范围与迁移。", "同步数据库字典与版本交付。", "完整收尾与变更审计。"]], "api": ["full", "新增 HTTP 接口。", ["java", "wiki"], ["读取 API Golden Path。", "核对项目鉴权、输入输出与异常。", "编译、测试、接口文档及完整审计。"]], "newjob": ["full", "新增 Job 处理器。", ["java", "wiki", "index"], ["读取 Job Golden Path。", "明确调度、幂等、分页与失败恢复。", "维护 Wiki 与完整收尾。"]], "blade": ["point", "修改已有 Spring 模块单点逻辑。", ["java"], ["遵守项目已有分层。", "加载 custom 项目补充规则。", "编译与必要回归。"]]};
-function renderScenario(){const [tier,assumption,packs,actions]=scenarios[$('scenario-select').value];$('scenario-assumption').textContent=assumption;$('scenario-result').innerHTML=`<span class="eyebrow">EXPECTED ROUTE</span><h3 style="margin-top:8px">${tiers[tier].name}任务</h3><p>会话始终加载内核；以下规则仅在项目启用时适用：</p><div class="chips">${packs.map(p=>`<span class="pill">${p}</span>`).join('')}</div><ol>${actions.map(a=>`<li>${a}</li>`).join('')}</ol><button class="button" data-jump-tier="${tier}">查看${tiers[tier].name}流程 ↑</button>`;}
+const scenarios={"config": ["light", "只改配置数据。启用版本 SQL 时执行交付规则。", ["version-sql", "index"], ["不新建专题 Wiki。", "若项目已启用版本 SQL，按约定提供正向和回滚脚本。", "diff 扫描与待沉淀检查。"]], "job": ["point", "修改已有 Job，不新增处理器。", ["java", "index"], ["读同类实现。", "检查批量上界、幂等与失败可见性。", "编译受影响模块。"]], "mapper": ["point", "修改已有 Mapper 查询。", ["java", "index"], ["核对项目数据归属规则。", "检查 JOIN、过滤、排序的索引覆盖。", "沿实际持久化框架实现并验证。"]], "entity": ["full", "Entity 与表结构一起变化。", ["java", "wiki", "index", "version-sql"], ["先设计影响范围与迁移。", "同步数据字典，核对项目的结构交付约定。", "完整收尾与变更审计。"]], "api": ["full", "新增 HTTP 接口。", ["java", "wiki"], ["查阅项目的 HTTP 接口开发指南。", "核对项目鉴权、输入输出及异常处理。", "编译、测试、接口文档及完整审计。"]], "newjob": ["full", "新增 Job 处理器。", ["java", "wiki", "index"], ["查阅项目的定时任务开发指南。", "明确调度、幂等、分页与失败恢复。", "维护 Wiki 与完整收尾。"]], "blade": ["point", "修改已有 Spring 模块单点逻辑。", ["java"], ["遵守项目已有分层。", "加载 custom 项目补充规则。", "编译与必要回归。"]]};
+$('scenario-total').textContent=$('scenario-select').options.length;
+document.querySelectorAll('[data-example]').forEach(link=>{
+ link.addEventListener('click',()=>{
+  $('scenario-select').value=link.dataset.example;
+  renderScenario();
+  $('scenario-select').focus({preventScroll:true});
+ });
+});
+function renderScenario(){const [tier,assumption,packs,actions]=scenarios[$('scenario-select').value];$('scenario-assumption').textContent=assumption;$('scenario-result').innerHTML=`<span class="eyebrow">EXPECTED ROUTE</span><h3 style="margin-top:8px">${tiers[tier].name}任务</h3><p>始终加载工作流内核。下列规则包按项目配置启用。</p><div class="chips">${packs.map(p=>D.packs.some(active=>active.name===p)?`<span class="pill">${p}</span>`:`<span class="pill inactive">${p} · 未启用</span>`).join('')}</div><ol>${actions.map(a=>`<li>${a}</li>`).join('')}</ol><button class="button" data-jump-tier="${tier}">查看${tiers[tier].name}流程 ↑</button>`;}
 $('scenario-select').addEventListener('change',renderScenario);renderScenario();
 let chain='local';
-function renderGates(){const q=$('gate-search').value.trim().toLowerCase(),kind=$('gate-kind').value;const order=D.chains[chain];$('chain-note').innerHTML=chain==='local'?`<strong>finish-audit.sh · 未提交改动为默认范围</strong><p>包含暂存、工作区与未跟踪文件；--scope=branch 审整个分支。完整档调用此链，轻量 / 单点不调用。</p>${sourceButton('workflow/scripts/finish-audit.sh')}`:`<strong>ci-lint.sh · GitHub PR / 发版 push</strong><p>按 --base 或分支范围审计。CI 由实际工程配置触发。CI 复用完整收尾链；失败会阻断，可选复核与沉淀仅提示。</p>${sourceButton('workflow/scripts/ci-lint.sh')}`;
+function renderGates(){const q=$('gate-search').value.trim().toLowerCase(),kind=$('gate-kind').value;const order=D.chains[chain];$('chain-note').innerHTML=chain==='local'?`<strong>finish-audit.sh · 未提交改动为默认范围</strong><p>包含暂存、工作区与未跟踪文件；--scope=branch 审整个分支。完整档调用此链，轻量 / 单点不调用。</p>${sourceButton('workflow/scripts/finish-audit.sh')}`:`<strong>ci-lint.sh · 项目 CI</strong><p>按 --base 或分支范围审计。CI 由实际工程配置触发。CI 复用完整收尾链；失败会阻断，可选复核与沉淀仅提示。</p>${sourceButton('workflow/scripts/ci-lint.sh')}`;
 const shown=order.map((name,i)=>({...D.gates[name],kind:D.gates[name].kind,index:i+1})).filter(g=>(kind==='all'||g.kind===kind)&&(JSON.stringify(g)+(g.name==='lint-agent-diff.sh'?JSON.stringify(D.children):'')).toLowerCase().includes(q));$('gate-count').textContent=`${shown.length} / ${order.length} 检查`;
 $('gates-list').innerHTML=shown.map(g=>{const children=g.name==='lint-agent-diff.sh'?`<details${q?' open':''}><summary>展开 4 个 Python 子检查 · 按调用先后</summary><div class="children">${D.children.map(c=>`<div class="child"><strong>${esc(c.title)}</strong><p>${esc(c.purpose)}</p>${sourceButton('workflow/scripts/'+(D.scriptPaths[c.name]||c.name))}</div>`).join('')}</div></details>`:'';let kind=g.kind,label='';return `<article class="gate"><div class="gate-num">${String(g.index).padStart(2,'0')}</div><div><div class="gate-title"><h3>${esc(g.title)}</h3>${badge(kind,label)}</div>${sourceButton('workflow/scripts/'+(D.scriptPaths[g.name]||g.name),g.name)}<p>${esc(g.purpose)}</p><div class="condition">执行条件 · ${esc(g[chain])}</div>${children}</div></article>`;}).join('')||'<div class="empty">没有匹配的检查。清空搜索或切换筛选条件。</div>';}
 $('chain-tabs').addEventListener('click',e=>{if(!e.target.dataset.chain)return;chain=e.target.dataset.chain;document.querySelectorAll('[data-chain]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.chain===chain)));renderGates()});$('gate-search').addEventListener('input',renderGates);$('gate-kind').addEventListener('change',renderGates);renderGates();

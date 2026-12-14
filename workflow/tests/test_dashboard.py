@@ -1,6 +1,7 @@
 """Local update endpoint contracts, exercised against an isolated repository copy."""
 
-import importlib.util, json, shutil, socket, tempfile, threading, unittest
+import base64, importlib.util, json, shutil, socket, tempfile, threading, unittest
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.request import Request, build_opener, ProxyHandler
 from urllib.error import HTTPError
@@ -48,6 +49,36 @@ class DashboardTests(unittest.TestCase):
 
     def headers(self):
         return {"Origin": self.url, "X-Dashboard-Token": self.server.token}
+
+    def test_offline_art_and_example_links(self):
+        class DashboardMarkup(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.examples = set()
+                self.options = set()
+                self.assets = {}
+
+            def handle_starttag(self, tag, attrs):
+                attrs = dict(attrs)
+                if tag == "a" and "data-example" in attrs:
+                    self.examples.add(attrs["data-example"])
+                elif tag == "option" and "value" in attrs:
+                    self.options.add(attrs["value"])
+                elif tag == "img":
+                    self.assets[attrs.get("class")] = attrs.get("src")
+                elif tag == "link" and attrs.get("rel") == "icon":
+                    self.assets["favicon"] = attrs.get("href")
+
+        folder = self.root / "workflow/dashboard"
+        markup = DashboardMarkup()
+        markup.feed((folder / "index.html").read_text(encoding="utf-8"))
+        self.assertEqual(markup.examples, {"mapper", "api"})
+        self.assertTrue(markup.examples <= markup.options)
+        for name, filename in (("mark", "workflow-mark.svg"), ("cover-art", "trail.svg")):
+            data = (folder / "assets" / filename).read_bytes()
+            expected = "data:image/svg+xml;base64," + base64.b64encode(data).decode("ascii")
+            self.assertEqual(markup.assets[name], expected)
+        self.assertEqual(markup.assets["favicon"], markup.assets["mark"])
 
     def test_idle_browser_connection_does_not_block_requests(self):
         idle = socket.create_connection(self.server.server_address, timeout=2)

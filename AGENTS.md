@@ -17,9 +17,9 @@ python3 workflow/dashboard/build-workflow-page.py --check
 
 改了 `wiki/**` 或 `workflow/guides/*.md` 的 YAML 头之后，先执行 `python3 workflow/scripts/wiki/wiki_metadata.py --write`，再跑上面的收尾。`<!-- wiki:metadata:start -->` 与 `<!-- wiki:metadata:end -->` 之间的预览区由该命令生成。手改预览区，或只改 YAML 不重写预览，`lint-wiki-format.sh` 失败。
 
-`workflow/dashboard/index.html` 由 `python3 workflow/dashboard/build-workflow-page.py` 生成。不要手改这个文件。`--check` 发现页面和当前规则不一致；`finish-audit.sh` 和 `ci-lint.sh` 不跑这项检查。改了规则、脚本或 `workflow/dashboard/page.template.html` 后要重新生成。
+`workflow/dashboard/index.html` 由 `python3 workflow/dashboard/build-workflow-page.py` 生成。不要手改这个文件。`--check` 发现页面和当前规则不一致；`finish-audit.sh` 和 `ci-lint.sh` 不跑这项检查。改了规则、脚本、看板模板或 `workflow/dashboard/assets/` 中的图标和插图后要重新生成。
 
-`.claude/rules/` 和下面「加载」里的规则表由 `python3 workflow/scripts/rules/agent_rules.py sync` 从 `.cursor/rules/` 的 `.mdc` 生成，不要手改。`lint-agent-docs.sh` 用 `sync --check` 核对，不一致即失败。`agent-gate/` 里除 `project.json` 之外的文件是从 TestDock 原样带来的副本，本仓不改；`python3 workflow/scripts/audit/agent-gate-vendor.py` 核对它和锁文件 `workflow/agent-gate.lock.json` 一致，更新用同一脚本的 `--update <TestDock 目录>`。
+`.claude/rules/` 和下面「加载」里的规则表由 `python3 workflow/scripts/rules/agent_rules.py sync` 从 `.cursor/rules/` 的 `.mdc` 生成，不要手改。`lint-agent-docs.sh` 用 `sync --check` 核对，不一致即失败。`agent-gate/` 里除 `project.json` 之外的文件是从 TestDock 原样带来的副本，本仓不改；`python3 workflow/scripts/audit/agent-gate-vendor.py` 核对它和锁文件 `workflow/agent-gate.lock.json` 一致，更新用同一脚本的 `--update <TestDock 目录>`，并同步核对 `THIRD_PARTY_NOTICES.md` 中的取用版本、目录提交和上游许可。
 
 环境：Bash、Python 3.9+、Git、ripgrep。只用 Python 标准库，不安装第三方包。本仓库不配置 GitHub Actions。CI 要跑时用内核收尾里的 `ci-lint.sh`，不要另写一套检查。
 
@@ -78,7 +78,7 @@ python3 workflow/dashboard/build-workflow-page.py --check
 4. 全部处理完运行 `finish`，把输出的总结原样交给用户。
 5. 不手改 `.local/knowtrail/agent-gate/` 和 `agent-gate/project.json`。`abort`、`finish --force` 必须带 `--user-quote` 原样写用户原话，用户没说过就先问。
 
-Claude Code 和 Codex 在会话开始时自动执行 `remind`；Cursor 没有这个事件，会话开始时自己执行一次 `python3 agent-gate/agent_gate.py remind`，输出里带 ⚠️ 的提醒原样转告用户。
+本仓库给 Claude Code 和 Codex 配置了会话开始时执行 `remind` 的钩子。`.cursor/hooks.json` 当前只配置 `stop`，因此在 Cursor 中由 Agent 在会话开始时执行一次 `python3 agent-gate/agent_gate.py remind`。输出里带 ⚠️ 的提醒原样转告用户。工具是否实际执行钩子，以该客户端的自检结果为准。
 
 ## 测试基座（TestDock）
 
