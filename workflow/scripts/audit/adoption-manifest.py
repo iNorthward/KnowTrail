@@ -363,6 +363,7 @@ def upgrade(root: Path, data: dict, parts: list, target: Path, base: str, apply:
     for item in dropped:
         print(item)
     print("\n## 要手动合并的文件（不在上面）")
+    hooks_json = ""
     for path, how in collect_merge(data, parts).items():
         state = "目标有" if (target / path).exists() else "目标没有"
         extra = ""
@@ -379,8 +380,19 @@ def upgrade(root: Path, data: dict, parts: list, target: Path, base: str, apply:
             hooks = [h["command"] for name in parts for groups_ in data["parts"][name].get("claude_hooks", {}).values()
                      for g in groups_ for h in g["hooks"]]
             missing = [h for h in hooks if json.dumps(h)[1:-1] not in text and h not in text]
-            extra = "；还缺 %d 条钩子" % len(missing) if missing else "；需要的钩子都有"
+            extra = "；还缺 %d 条钩子，原文见下" % len(missing) if missing else "；需要的钩子都有"
+            if missing:
+                wanted = {}
+                for name in parts:
+                    for event, groups_ in data["parts"][name].get("claude_hooks", {}).items():
+                        for g in groups_:
+                            if any(h["command"] in missing for h in g["hooks"]):
+                                wanted.setdefault(event, []).append(g)
+                hooks_json = json.dumps({"hooks": wanted}, ensure_ascii=False, indent=2)
         print("%s（%s%s）：%s" % (path, state, extra, how))
+        if path == ".claude/settings.json" and hooks_json:
+            print("照抄下面的钩子合并进去，不要自己改写事件名和命令：")
+            print(hooks_json)
     for name in parts:
         for path, how in data["parts"][name].get("generate", {}).items():
             print("生成 %s：%s" % (path, how))

@@ -312,6 +312,8 @@ class ToolsAndLinksTests(unittest.TestCase):
         again, _ = self._plan(target, root_commit)
         self.assertEqual(again["能直接更新"] + again["新增"] + again["可自动合并"], [], "落地后不该还剩")
         self.assertIn("业务项目", config.read_text())
+        self.assertIn('"SessionStart"', text, "目标没有 settings.json 时要打印要合并的钩子原文")
+        self.assertIn("claude-hook.py", text)
 
     def test_upgrade_plan_on_current_copy_has_nothing_to_do(self):
         target = Path(self.temp.name) / "fresh"
