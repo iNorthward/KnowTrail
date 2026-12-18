@@ -17,6 +17,11 @@
       升级时接入记录没写来源版本，用它推断：对本仓每个提交，数工作流文件（规则、workflow/、
       wiki 模板、agent-gate）里和目标逐字相同的有几个，按相同数排名列出。第一名和第二名
       相同数一样时说明定不下来，交给 Agent 按升级卡两方比较。项目自己的配置和生成的看板不计。
+  python3 workflow/scripts/audit/adoption-manifest.py --list core,dashboard --upgrade <目标项目> --base <旧版> [--apply]
+      按新版清单把每个文件和旧版、目标三方对比，分成已是新版、能直接更新、可自动合并、有冲突、
+      新增、目标没有但旧版有，再列新版不再带的文件和要手动合并的文件（AGENTS.md 规则表标记、
+      .gitignore 缺的行、settings.json 缺的钩子）。加 --apply 只落地能直接更新、可自动合并、新增三类，
+      其余不动。适配项目同样可加 --except。
 """
 import argparse
 import hashlib
@@ -25,6 +30,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[3]
 MANIFEST = "workflow/adoption-manifest.json"
@@ -224,6 +230,145 @@ def guess_base(root: Path, target: Path) -> int:
     return 0
 
 
+def merge_three(target_text: bytes, old_text: bytes, new_text: bytes):
+    """三方合并，返回 (冲突块数, 合并结果)；冲突块数为 -1 表示没法按文本合并。"""
+    with tempfile.TemporaryDirectory() as tmp:
+        paths = []
+        for name, data in (("target", target_text), ("old", old_text), ("new", new_text)):
+            path = Path(tmp) / name
+            path.write_bytes(data)
+            paths.append(str(path))
+        done = subprocess.run(["git", "merge-file", "-p"] + paths, capture_output=True)
+        if done.returncode < 0 or b"\0" in new_text:
+            return -1, b""
+        return done.returncode, done.stdout
+
+
+def git_blob(root: Path, commit: str, name: str):
+    done = subprocess.run(["git", "show", "%s:%s" % (commit, name)], cwd=root, capture_output=True)
+    return done.stdout if done.returncode == 0 else None
+
+
+def upgrade(root: Path, data: dict, parts: list, target: Path, base: str, apply: bool) -> int:
+    target = target.resolve()
+    if target == root or root in target.parents or not target.is_dir():
+        print("目标不对：%s（要是存在的目录，而且不是来源仓库本身）" % target)
+        return 2
+    check = subprocess.run(["git", "rev-parse", "--verify", "--quiet", base + "^{commit}"], cwd=root,
+                           capture_output=True, text=True)
+    if check.returncode != 0:
+        print("旧版提交不存在：%s" % base)
+        return 2
+    files = [f for f in tracked(root) if (root / f).is_file()]
+    copy, copy_as = collect(data, parts, files)
+    pairs = [(f, f) for f in copy] + list(copy_as.items())
+    groups = {k: [] for k in ("已是新版", "上游没改", "能直接更新", "可自动合并", "有冲突", "项目内容不动", "新增",
+                              "目标没有但旧版有")}
+    actions = []
+    for src, dst in pairs:
+        new = (root / src).read_bytes()
+        old = git_blob(root, base, src)
+        local = target / dst
+        if not local.is_file():
+            if old is None:
+                groups["新增"].append(dst)
+                actions.append((dst, new))
+            else:
+                groups["目标没有但旧版有"].append(dst)
+            continue
+        mine = local.read_bytes()
+        if mine == new:
+            groups["已是新版"].append(dst)
+        elif old is not None and mine == old:
+            groups["能直接更新"].append(dst)
+            actions.append((dst, new))
+        elif old is not None and old == new:
+            groups["上游没改"].append(dst)
+        elif project_owned(dst):
+            groups["项目内容不动"].append(dst)
+        elif old is None:
+            groups["有冲突"].append("%s（旧版没有这个文件，只能两方比较）" % dst)
+        else:
+            count, merged = merge_three(mine, old, new)
+            if count == 0:
+                groups["可自动合并"].append(dst)
+                actions.append((dst, merged))
+            elif count < 0:
+                groups["有冲突"].append("%s（不是文本，没法自动合并）" % dst)
+            else:
+                groups["有冲突"].append("%s（%d 个冲突块）" % (dst, count))
+    new_set = {dst for _, dst in pairs}
+    skip = data.get("source_only", [])
+    old_tree = subprocess.run(["git", "ls-tree", "-r", "--name-only", "-z", base], cwd=root, capture_output=True,
+                              check=True).stdout.decode("utf-8").split("\0")
+    dropped = [f for f in old_tree if f and f.startswith(GUESS_PREFIXES) and not f.startswith(GUESS_SKIP)
+               and f not in new_set and not any(covers(s, f) for s in skip) and (target / f).is_file()]
+    print("# 升级计划：%s -> 当前，部分：%s" % (base, "、".join(parts)))
+    notes = {
+        "已是新版": "不用动",
+        "上游没改": "目标自己改过，上游这段时间没改，不用动",
+        "项目内容不动": "项目自己的配置或 Wiki 内容，目标改过、上游也改了；不合并，只把上游的变化告诉用户",
+        "能直接更新": "目标和旧版逐字相同，换成新版",
+        "可自动合并": "目标改过，三方合并没有冲突块",
+        "有冲突": "要逐个看两边各改了什么再定",
+        "新增": "新版清单里有、目标和旧版都没有",
+        "目标没有但旧版有": "当初没带或后来删了，问用户要不要补",
+    }
+    for name, items in groups.items():
+        print("\n## %s（%d）：%s" % (name, len(items), notes[name]))
+        for item in items:
+            print(item)
+    print("\n## 新版不再带（%d）：旧版有、目标里还在、新版清单里没有，确认目标没有地方引用后再删" % len(dropped))
+    for item in dropped:
+        print(item)
+    print("\n## 要手动合并的文件（不在上面）")
+    for path, how in collect_merge(data, parts).items():
+        state = "目标有" if (target / path).exists() else "目标没有"
+        extra = ""
+        if path == "AGENTS.md" and (target / path).is_file():
+            text = (target / path).read_text(encoding="utf-8", errors="replace")
+            extra = "；规则表标记 %s" % ("已有" if "agent-rules:start" in text else "没有，按新版加上成对的 agent-rules 标记后再 sync")
+        if path == ".gitignore":
+            have = set((target / path).read_text(encoding="utf-8", errors="replace").splitlines()) if (target / path).is_file() else set()
+            lines = [l for name in parts for l in data["parts"][name].get("gitignore", [])]
+            missing = [l for l in lines if l not in have]
+            extra = "；还缺 %d 行：%s" % (len(missing), " ".join(missing)) if missing else "；需要的行都有"
+        if path == ".claude/settings.json":
+            text = (target / path).read_text(encoding="utf-8", errors="replace") if (target / path).is_file() else ""
+            hooks = [h["command"] for name in parts for groups_ in data["parts"][name].get("claude_hooks", {}).values()
+                     for g in groups_ for h in g["hooks"]]
+            missing = [h for h in hooks if json.dumps(h)[1:-1] not in text and h not in text]
+            extra = "；还缺 %d 条钩子" % len(missing) if missing else "；需要的钩子都有"
+        print("%s（%s%s）：%s" % (path, state, extra, how))
+    for name in parts:
+        for path, how in data["parts"][name].get("generate", {}).items():
+            print("生成 %s：%s" % (path, how))
+    if apply:
+        for dst, content in actions:
+            (target / dst).parent.mkdir(parents=True, exist_ok=True)
+            (target / dst).write_bytes(content)
+        print("\n已落地「能直接更新」「可自动合并」「新增」共 %d 个文件；有冲突、目标没有但旧版有、新版不再带、"
+              "要手动合并的都没动。" % len(actions))
+    return 0
+
+
+# 项目自己的配置和知识：目标改过就不合并上游，只提示。Wiki 模板和 schema 仍按工作流文件升级。
+PROJECT_OWNED = ("workflow/config.json",)
+
+
+def project_owned(path: str) -> bool:
+    if path in PROJECT_OWNED:
+        return True
+    return path.startswith("wiki/") and not path.startswith("wiki/templates/")
+
+
+def collect_merge(data: dict, parts: list) -> dict:
+    merge = {}
+    for name in parts:
+        merge.update(data["parts"][name].get("merge", {}))
+    return merge
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", type=Path, default=ROOT)
@@ -232,17 +377,34 @@ def main() -> int:
     group.add_argument("--list", metavar="部分")
     group.add_argument("--guess-base", type=Path, metavar="目标项目")
     parser.add_argument("--copy-to", type=Path, metavar="目标项目")
+    parser.add_argument("--upgrade", type=Path, metavar="目标项目")
+    parser.add_argument("--base", metavar="旧版提交")
+    parser.add_argument("--apply", action="store_true")
     parser.add_argument("--except", dest="excepts", default="", metavar="路径",
                         help="逗号分隔；适配时映射到别处、不按原位置带的文件或目录")
     args = parser.parse_args()
-    if (args.copy_to or args.excepts) and not args.list:
-        parser.error("--copy-to、--except 要和 --list 一起用")
+    if (args.copy_to or args.excepts or args.upgrade) and not args.list:
+        parser.error("--copy-to、--except、--upgrade 要和 --list 一起用")
+    if bool(args.upgrade) != bool(args.base) or (args.apply and not args.upgrade):
+        parser.error("--upgrade 和 --base 要一起给；--apply 只能和 --upgrade 一起用")
+    if args.upgrade and args.copy_to:
+        parser.error("--upgrade 和 --copy-to 不能一起用")
     root = args.root.resolve()
     if args.guess_base:
         return guess_base(root, args.guess_base)
     if args.check:
         return check(root)
     excepts = [e.strip() for e in args.excepts.split(",") if e.strip()]
+    if args.upgrade:
+        parts = [p.strip() for p in args.list.split(",") if p.strip()]
+        data = load(root)
+        unknown = [p for p in parts if p not in data["parts"]]
+        if unknown:
+            print("没有这个部分：%s" % "、".join(unknown))
+            return 2
+        data["source_only"] = list(data.get("source_only", [])) + [
+            e.rstrip("/") + "/" if (root / e).is_dir() else e for e in excepts]
+        return upgrade(root, data, parts, args.upgrade, args.base, args.apply)
     return listing(root, [p.strip() for p in args.list.split(",") if p.strip()], args.copy_to, excepts)
 
 

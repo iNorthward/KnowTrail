@@ -259,6 +259,60 @@ class ToolsAndLinksTests(unittest.TestCase):
         out = subprocess.run(["python3", MANIFEST, "--guess-base", str(empty)], cwd=ROOT, text=True, capture_output=True)
         self.assertIn("定不下来", out.stdout)
 
+    def _export(self, commit, target, prefixes=(".cursor/rules/", "workflow/", "wiki/")):
+        names = subprocess.run(["git", "ls-tree", "-r", "--name-only", commit], cwd=ROOT, text=True,
+                               capture_output=True, check=True).stdout.splitlines()
+        for name in names:
+            if name.startswith(prefixes) and not name.startswith("workflow/tests/"):
+                blob = subprocess.run(["git", "show", "%s:%s" % (commit, name)], cwd=ROOT, capture_output=True,
+                                      check=True).stdout
+                (target / name).parent.mkdir(parents=True, exist_ok=True)
+                (target / name).write_bytes(blob)
+
+    def _plan(self, target, base, *extra):
+        out = subprocess.run(["python3", MANIFEST, "--list", "core,dashboard", "--upgrade", str(target), "--base", base]
+                             + list(extra), cwd=ROOT, text=True, capture_output=True)
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        groups, current = {}, None
+        for line in out.stdout.splitlines():
+            if line.startswith("## "):
+                current = line[3:].split("（")[0]
+                groups[current] = []
+            elif line and current and not line.startswith(("#", "生成 ")):
+                groups[current].append(line.split("（")[0])
+        return groups, out.stdout
+
+    def test_upgrade_plan_applies_only_safe_groups(self):
+        root_commit = subprocess.run(["git", "rev-list", "--max-parents=0", "HEAD"], cwd=ROOT, text=True,
+                                     capture_output=True, check=True).stdout.split()[0]
+        target = Path(self.temp.name) / "old-adoption"
+        self._export(root_commit, target)
+        config = target / "workflow/config.json"
+        config.write_text(config.read_text().replace('"project_name": "', '"project_name": "业务项目 '))
+        groups, text = self._plan(target, root_commit)
+        self.assertIn("workflow/config.json", groups["上游没改"] + groups["项目内容不动"], "项目配置不合并")
+        self.assertTrue(groups["能直接更新"] and groups["新增"], text)
+        untouched = {name: (target / name).read_bytes() for name in groups["有冲突"] + groups["项目内容不动"]
+                     + groups["上游没改"] if (target / name).is_file()}
+        self._plan(target, root_commit, "--apply")
+        for name, before in untouched.items():
+            self.assertEqual((target / name).read_bytes(), before, "%s 不该被动" % name)
+        for name in groups["能直接更新"] + groups["新增"]:
+            self.assertEqual((target / name).read_bytes(), (ROOT / name).read_bytes(), name)
+        again, _ = self._plan(target, root_commit)
+        self.assertEqual(again["能直接更新"] + again["新增"] + again["可自动合并"], [], "落地后不该还剩")
+        self.assertIn("业务项目", config.read_text())
+
+    def test_upgrade_plan_on_current_copy_has_nothing_to_do(self):
+        target = Path(self.temp.name) / "fresh"
+        target.mkdir()
+        copied = subprocess.run(["python3", MANIFEST, "--list", "core,dashboard", "--copy-to", str(target)],
+                                cwd=ROOT, text=True, capture_output=True)
+        self.assertEqual(copied.returncode, 0, copied.stdout + copied.stderr)
+        groups, text = self._plan(target, "HEAD")
+        for name in ("能直接更新", "可自动合并", "有冲突", "新增", "项目内容不动"):
+            self.assertEqual(groups[name], [], text)
+
     def test_project_without_gate_skips_vendor_check(self):
         shutil.rmtree(self.root / "agent-gate")
         out = self.run_("python3", VENDOR)
