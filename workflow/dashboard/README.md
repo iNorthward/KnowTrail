@@ -28,6 +28,6 @@ bash workflow/dashboard/update.sh
 
 ## 维护与分享
 
-修改 `page.template.html`、`assets/`、规则或检查脚本后，按[贡献指南](../../CONTRIBUTING.md)重新生成并单独执行 `--check`。图标和插图嵌入单个 HTML 文件，离线阅读不需要外部字体或脚本。
+修改 `page.template.html`、`assets/`、规则或检查脚本后，执行 `python3 workflow/dashboard/build-workflow-page.py` 重新生成，再单独执行一次 `--check`。图标和插图嵌入单个 HTML 文件，离线阅读不需要外部字体或脚本。
 
 快照按生成器清单收录规则、配置、指南和脚本正文，不收录本机私有规则。分享前应核对实际收录内容，特别是针对业务仓库生成的版本。

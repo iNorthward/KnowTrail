@@ -81,11 +81,43 @@ def check(root: Path) -> int:
                 problems.append("%s 写了 %s，但本仓没有这个目录下的文件" % (MANIFEST, entry))
         elif entry not in files:
             problems.append("%s 写了 %s，但本仓没有这个文件" % (MANIFEST, entry))
+    problems += carried_mentions_source_only(root, data, files)
     for item in problems:
         print("FAIL: " + item)
     if not problems:
-        print("OK: 本仓 %d 个文件都在接入清单里归了类" % len(files))
+        print("OK: 本仓 %d 个文件都在接入清单里归了类，带进项目的文件没有本仓专属的说法" % len(files))
     return 1 if problems else 0
+
+
+# 会带进接入项目的文件里不能出现的说法：接入项目里没有这一节。
+SOURCE_ONLY_WORDS = ("本仓库验证",)
+MD_LINK = re.compile(r"\]\(([^)#\s]+)")
+
+
+def carried_mentions_source_only(root: Path, data: dict, files: list) -> list:
+    """带进项目的文件不许提只属于本仓的东西，否则接入项目里会有指向不存在内容的话。"""
+    copy, _ = collect(data, list(data["parts"]), files)
+    skip = data.get("source_only", [])
+    found = []
+    for name in copy:
+        try:
+            text = (root / name).read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        for word in SOURCE_ONLY_WORDS:
+            if word in text:
+                found.append("%s 提到「%s」：接入项目里没有，改成项目里也成立的说法" % (name, word))
+        for link in MD_LINK.findall(text):
+            if link.startswith(("http://", "https://", "mailto:")):
+                continue
+            dest = (root / name).parent.joinpath(link).resolve()
+            try:
+                rel = dest.relative_to(root).as_posix()
+            except ValueError:
+                continue
+            if any(covers(s, rel) for s in skip):
+                found.append("%s 链接到只属于本仓的 %s：接入项目里没有这个文件" % (name, rel))
+    return found
 
 
 def collect(data: dict, parts: list, files: list) -> tuple:

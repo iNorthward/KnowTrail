@@ -22,7 +22,7 @@
 
 ## 检查方式
 
-收尾跑哪些脚本，只认内核收尾表。基线、JDK 和 Maven Wrapper 的行为见 [脚本说明](scripts/README.md)。本仓库的验证命令、不能用的构建方式和生成物见仓库根 AGENTS.md「本仓库验证」。
+收尾跑哪些脚本，只认内核收尾表。基线、JDK 和 Maven Wrapper 的行为见 [脚本说明](scripts/README.md)。项目自己的构建和测试命令写在 `config.json` 和项目的 AGENTS.md 里。
 
 `config.json` 的 `checks` 是附加门禁的 argv 数组，失败或超时阻断完整收尾。`test_base` 是可选的测试基座对接，只提醒不阻断，见 [与测试基座对接](guides/test-base-link.md)。编译不等于测试。HTTP 路径和索引 DDL 脚本只打印差异，不能当成业务验证通过。
 
@@ -32,4 +32,4 @@
 
 ## 维护验证
 
-命令以 AGENTS.md「本仓库验证」为准。改了 YAML 头要先跑那里的 `wiki_metadata.py --write`。这些是维护者和 Agent 的检查入口，不是要求使用者每天执行的步骤。当前不自动提交，不提供安装器，也不自动改写其他项目。
+改了 Wiki 或指南的 YAML 头，先跑 `python3 workflow/scripts/wiki/wiki_metadata.py --write`；改了规则、脚本或模板，跑完整收尾并重新生成看板。KnowTrail 来源仓库另有回归测试，见来源仓库根目录的 AGENTS.md。这些是维护者和 Agent 的检查入口，不是要求使用者每天执行的步骤。当前不自动提交，不提供安装器，也不自动改写其他项目。

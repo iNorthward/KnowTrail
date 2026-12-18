@@ -60,7 +60,7 @@ Agent 开一个门禁任务，登记三项。每个接口改完后把编译和�
 
 - `python3 agent-gate/agent_gate.py doctor`：钩子和状态目录两项应为 passed。开发仓库没有源项目，`sources` 一项会显示 incomplete，整体状态因此不是 ready，这是预期结果，不要为了让它变绿去登记一个不存在的源项目。
 - 在每个实际使用的客户端分别做一次 `selftest`。让 Agent 只执行 `selftest` 就结束，随后核对 `status` 里的「钩子拦截」是否至少为 1 次。未经自检的客户端应标为未验证。Codex 对每个新项目的钩子都要先在应用或交互式命令行里批准一次（提示 Hooks need review）；没批过时，无人值守的 `codex exec` 会直接跳过钩子、不报错，自检显示「钩子拦截 0 次」。
-- 本仓的 Claude Code 和 Codex 配置含 `SessionStart` 与 `Stop`。Cursor 配置只有 `stop`，所以会话开始时由 Agent 依照 `AGENTS.md` 主动执行 `remind`。这里描述的是仓库配置，各工具的实际行为以自检为准。
+- `install` 给 Claude Code 和 Codex 写入 `SessionStart` 与 `Stop`。Cursor 配置只有 `stop`，所以会话开始时由 Agent 依照 `AGENTS.md` 主动执行 `remind`。这里描述的是仓库配置，各工具的实际行为以自检为准。
 - `python3 workflow/scripts/audit/agent-gate-vendor.py`：副本与锁文件一致。`lint-agent-docs.sh` 也会跑这一项。
 - `python3 -m unittest discover -s agent-gate/tests`。
 

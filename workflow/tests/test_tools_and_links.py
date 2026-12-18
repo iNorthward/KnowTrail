@@ -201,6 +201,16 @@ class ToolsAndLinksTests(unittest.TestCase):
         out = subprocess.run(["python3", MANIFEST, "--check"], cwd=copy, text=True, capture_output=True)
         self.assertEqual(out.returncode, 1)
         self.assertIn("新说明.md", out.stdout)
+        (copy / "新说明.md").unlink()
+        self.assertEqual(subprocess.run(["python3", MANIFEST, "--check"], cwd=copy, capture_output=True).returncode, 0)
+        task = copy / "workflow/task-start.md"
+        task.write_text(task.read_text() + "\n命令见 AGENTS.md「本仓库验证」。\n")
+        board = copy / "workflow/dashboard/README.md"
+        board.write_text(board.read_text() + "\n见[贡献指南](../../CONTRIBUTING.md)。\n")
+        out = subprocess.run(["python3", MANIFEST, "--check"], cwd=copy, text=True, capture_output=True)
+        self.assertEqual(out.returncode, 1)
+        self.assertIn("workflow/task-start.md 提到「本仓库验证」", out.stdout)
+        self.assertIn("链接到只属于本仓的 CONTRIBUTING.md", out.stdout)
 
     def test_copy_to_copies_only_listed_files_and_stops_on_conflict(self):
         target = Path(self.temp.name) / "target"
