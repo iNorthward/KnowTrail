@@ -25,7 +25,8 @@
   python3 workflow/scripts/audit/adoption-manifest.py --list core,dashboard --verify <目标项目>
       接入或升级做完后的客观验收：目标里的检查都通过、原有文件只加不改、清单文件都在、
       没有清单外的多余文件（知识库换目录的按 wiki_root 映射对照）、接入记录写了来源提交号、
-      回退命令没有 rm、规则同步钩子已合并。基础接入能不能报通过，以它为准。
+      回退命令没有 rm、规则同步钩子已合并。基础接入能不能报通过，以它为准。升级后加 --base <旧版>，
+      核对 AGENTS.md 这类合并文件删掉的行都来自旧版工作流，项目自己写的一行没少。
 """
 import argparse
 import hashlib
@@ -299,8 +300,8 @@ def upgrade(root: Path, data: dict, parts: list, target: Path, base: str, apply:
     files = [f for f in tracked(root) if (root / f).is_file()]
     copy, copy_as = collect(data, parts, files)
     pairs = [(f, f) for f in copy] + list(copy_as.items())
-    groups = {k: [] for k in ("已是新版", "上游没改", "能直接更新", "可自动合并", "有冲突", "项目内容不动", "新增",
-                              "目标没有但旧版有")}
+    groups = {k: [] for k in ("已是新版", "上游没改", "已含上游改动", "能直接更新", "可自动合并", "有冲突",
+                              "项目内容不动", "新增", "目标没有但旧版有")}
     actions = []
     for src, dst in pairs:
         new = (root / src).read_bytes()
@@ -327,7 +328,9 @@ def upgrade(root: Path, data: dict, parts: list, target: Path, base: str, apply:
             groups["有冲突"].append("%s（旧版没有这个文件，只能两方比较）" % dst)
         else:
             count, merged = merge_three(mine, old, new)
-            if count == 0:
+            if count == 0 and merged == mine:
+                groups["已含上游改动"].append(dst)
+            elif count == 0:
                 groups["可自动合并"].append(dst)
                 actions.append((dst, merged))
             elif count < 0:
@@ -344,6 +347,7 @@ def upgrade(root: Path, data: dict, parts: list, target: Path, base: str, apply:
     notes = {
         "已是新版": "不用动",
         "上游没改": "目标自己改过，上游这段时间没改，不用动",
+        "已含上游改动": "目标保留了自己的改动，上游的改动也已经在里面，不用动",
         "项目内容不动": "项目自己的配置或 Wiki 内容，目标改过、上游也改了；不合并，只把上游的变化告诉用户",
         "能直接更新": "目标和旧版逐字相同，换成新版",
         "可自动合并": "目标改过，三方合并没有冲突块",
@@ -411,7 +415,7 @@ def run_in(target: Path, *cmd):
     return done.returncode, (done.stdout + done.stderr).strip()
 
 
-def verify(root: Path, data: dict, parts: list, target: Path) -> int:
+def verify(root: Path, data: dict, parts: list, target: Path, base=None) -> int:
     """接入后的客观验收：结果只看命令和文件，不看 Agent 怎么说。"""
     target = target.resolve()
     if target == root or root in target.parents or not (target / "workflow/config.json").is_file():
@@ -436,12 +440,6 @@ def verify(root: Path, data: dict, parts: list, target: Path) -> int:
             bad = [l for l in out.splitlines() if "FAIL" in l or "differs" in l][:5] or out.splitlines()[-3:]
             fails.append("%s 没通过：%s" % (name, " | ".join(bad)))
 
-    code, out = run_in(target, "git", "diff", "--numstat", "HEAD")
-    for line in out.splitlines():
-        cells = line.split("\t")
-        if len(cells) == 3 and cells[1] not in ("0", "-"):
-            fails.append("原有文件 %s 删改了 %s 行：合并只能加行" % (cells[2], cells[1]))
-
     files = [f for f in tracked(root) if (root / f).is_file()]
     copy, copy_as = collect(data, parts, files)
     mapped = wiki_root != "wiki"
@@ -454,6 +452,36 @@ def verify(root: Path, data: dict, parts: list, target: Path) -> int:
 
     allowed = {"AGENTS.md", "CLAUDE.md"} | set(collect_merge(data, parts))
     generated = [p for name in parts for p in data["parts"][name].get("generate", {})]
+
+    # 基线里已经有工作流，就是升级：工作流文件本来就要改，只有项目自己的文件必须只加不改。
+    upgrading = run_in(target, "git", "cat-file", "-e", "HEAD:workflow/config.json")[0] == 0
+    code, out = run_in(target, "git", "diff", "--numstat", "HEAD")
+    for line in out.splitlines():
+        cells = line.split("\t")
+        if len(cells) != 3 or cells[1] in ("0", "-"):
+            continue
+        name = cells[2]
+        workflow_file = name in expected or any(covers(g, name) for g in generated)
+        if upgrading and workflow_file:
+            continue
+        if upgrading and name in allowed:
+            if not base:
+                notes.append("升级改了 %s（删 %s 行）：加 --base <旧版> 再跑，核对删掉的都是旧版工作流内容" % (name, cells[1]))
+                continue
+            old_lines = set((git_blob(root, base, name) or b"").decode("utf-8", "replace").splitlines())
+            record = target / ".local/knowtrail/adoption.md"
+            record_text = record.read_text(encoding="utf-8", errors="replace") if record.is_file() else ""
+            diff = run_in(target, "git", "diff", "-U0", "HEAD", "--", name)[1]
+            for removed in diff.splitlines():
+                if not removed.startswith("-") or removed.startswith("---"):
+                    continue
+                line = removed[1:]
+                if not line.strip() or line in old_lines or line.strip() in record_text:
+                    continue
+                fails.append("%s 删了旧版工作流里没有的一行（像是项目自己写的）：「%s」。恢复它；确是接入时改写的"
+                             "工作流文字，就把这一行原文写进接入记录并说明" % (name, line.strip()[:80]))
+            continue
+        fails.append("原有文件 %s 删改了 %s 行：合并只能加行" % (name, cells[1]))
     code, out = run_in(target, "git", "ls-files", "-o", "--exclude-standard", "-z")
     for f in out.split("\0"):
         if not f or f in expected or f in allowed or f.startswith(".local/"):
@@ -485,6 +513,8 @@ def verify(root: Path, data: dict, parts: list, target: Path) -> int:
     if missing:
         fails.append(".claude/settings.json 还缺 %d 条规则同步钩子" % len(missing))
 
+    for item in notes:
+        print("NOTE: " + item)
     for item in fails:
         print("FAIL: " + item)
     if fails:
@@ -505,14 +535,16 @@ def main() -> int:
     parser.add_argument("--upgrade", type=Path, metavar="目标项目")
     parser.add_argument("--base", metavar="旧版提交")
     parser.add_argument("--verify", type=Path, metavar="目标项目")
+    # --base 也给 --verify 用：升级时核对合并文件删掉的行都来自旧版工作流。
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--except", dest="excepts", default="", metavar="路径",
                         help="逗号分隔；适配时映射到别处、不按原位置带的文件或目录")
     args = parser.parse_args()
     if (args.copy_to or args.excepts or args.upgrade or args.verify) and not args.list:
         parser.error("--copy-to、--except、--upgrade、--verify 要和 --list 一起用")
-    if bool(args.upgrade) != bool(args.base) or (args.apply and not args.upgrade):
-        parser.error("--upgrade 和 --base 要一起给；--apply 只能和 --upgrade 一起用")
+    if (args.upgrade and not args.base) or (args.base and not (args.upgrade or args.verify)) \
+            or (args.apply and not args.upgrade):
+        parser.error("--upgrade 要配 --base；--base 只能和 --upgrade、--verify 一起用；--apply 只能和 --upgrade 一起用")
     if args.upgrade and args.copy_to:
         parser.error("--upgrade 和 --copy-to 不能一起用")
     root = args.root.resolve()
@@ -524,7 +556,7 @@ def main() -> int:
     if args.verify:
         parts = [p.strip() for p in args.list.split(",") if p.strip()]
         data = load(root)
-        return verify(root, data, parts, args.verify)
+        return verify(root, data, parts, args.verify, args.base)
     if args.upgrade:
         parts = [p.strip() for p in args.list.split(",") if p.strip()]
         data = load(root)

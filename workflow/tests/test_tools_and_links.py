@@ -390,6 +390,31 @@ class ToolsAndLinksTests(unittest.TestCase):
         (target / ".claude/settings.json").write_text("{}")
         self.assertIn("规则同步钩子", self._verify(target).stdout)
 
+    def test_verify_after_upgrade_allows_workflow_changes_but_not_lost_project_lines(self):
+        target = Path(self.temp.name) / "upgraded-app"
+        self._adopt(target)
+        agents = target / "AGENTS.md"
+        agents.write_text(agents.read_text() + "\n## 业务约定\n\n金额一律用 BigDecimal。\n")
+        run = lambda *cmd: subprocess.run(list(cmd), cwd=target, text=True, capture_output=True, check=True)
+        run("git", "add", "-A")
+        run("git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "已接入")
+        task = target / "workflow/task-start.md"
+        task.write_text(task.read_text().replace("|", "｜", 1))
+        source_line = next(l for l in agents.read_text().splitlines() if l.startswith("正文在"))
+        agents.write_text(agents.read_text().replace(source_line + "\n", ""))
+        cmd = ["python3", MANIFEST, "--list", "core,dashboard", "--verify", str(target), "--base", "HEAD"]
+        out = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True)
+        self.assertNotIn("workflow/task-start.md", out.stdout, "升级时工作流文件本来就要改")
+        self.assertNotIn("正文在", out.stdout, "删的是旧版工作流里的行")
+        agents.write_text(agents.read_text().replace("金额一律用 BigDecimal。\n", ""))
+        out = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True)
+        self.assertEqual(out.returncode, 1)
+        self.assertIn("「金额一律用 BigDecimal。」", out.stdout)
+        record = target / ".local/knowtrail/adoption.md"
+        record.write_text(record.read_text() + "删掉「金额一律用 BigDecimal。」：用户同意，移到团队规范\n")
+        out = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True)
+        self.assertNotIn("BigDecimal", out.stdout, "接入记录里说明过的就放行")
+
     def test_project_without_gate_skips_vendor_check(self):
         shutil.rmtree(self.root / "agent-gate")
         out = self.run_("python3", VENDOR)

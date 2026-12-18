@@ -120,7 +120,7 @@ python3 workflow/dashboard/build-workflow-page.py
 python3 workflow/dashboard/build-workflow-page.py --check
 ```
 
-接入或升级做完后，在来源仓库跑 `python3 workflow/scripts/audit/adoption-manifest.py --list <本次的部分> --verify <目标项目>`：它在目标里跑检查，并核对原有文件只加不改、清单文件都在、没有清单外的多余文件（知识库换目录的按 `wiki_root` 对照）、接入记录写了来源提交号、回退命令没有 `rm`、规则同步钩子已合并。基础接入能不能报通过以它为准，没通过不能写通过。
+接入或升级做完后，在来源仓库跑 `python3 workflow/scripts/audit/adoption-manifest.py --list <本次的部分> --verify <目标项目>`：它在目标里跑检查，并核对原有文件只加不改、清单文件都在、没有清单外的多余文件（知识库换目录的按 `wiki_root` 对照）、接入记录写了来源提交号、回退命令没有 `rm`、规则同步钩子已合并。基础接入能不能报通过以它为准，没通过不能写通过。升级后加 `--base <旧版>`：工作流文件本来就要改，它只核对 AGENTS.md 这类合并文件里删掉的行都来自旧版工作流，项目自己写的一行没少。
 
 `lint-agent-docs.sh` 还会核对：钩子调用的脚本和 AGENTS.md、CLAUDE.md 提到的路径都存在；没装门禁时不留门禁锁文件，入口也不提门禁。它报错说明入口在描述一个项目里没有的东西，先改入口或补文件，不能删检查。
 
