@@ -227,6 +227,13 @@ class ToolsAndLinksTests(unittest.TestCase):
         self.assertEqual(clash.returncode, 1)
         self.assertIn("workflow/config.json", clash.stdout)
         self.assertFalse((target / "workflow/task-start.md").exists(), "有冲突时一个都不拷")
+        mapped = Path(self.temp.name) / "mapped"
+        mapped.mkdir()
+        out = subprocess.run(["python3", MANIFEST, "--list", "core", "--except", "wiki/", "--copy-to", str(mapped)],
+                             cwd=ROOT, text=True, capture_output=True)
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        self.assertFalse((mapped / "wiki").exists(), "适配时映射走的目录不按原位置拷")
+        self.assertTrue((mapped / "workflow/task-start.md").exists())
         inside = subprocess.run(["python3", MANIFEST, "--list", "core", "--copy-to", str(ROOT / "workflow")],
                                 cwd=ROOT, text=True, capture_output=True)
         self.assertEqual(inside.returncode, 2)

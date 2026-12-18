@@ -11,6 +11,8 @@
       把清单里「原样带进」和「换位置带进」的文件拷进目标。只拷 Git 管着的文件（已入库的和没被忽略的新文件），
       不带 .DS_Store、缓存这类被忽略的本机文件；目标已有内容不同的同名文件时一个都不拷，列出冲突后退出码 1。
       合并、生成、.gitignore 和钩子仍由 Agent 按 --list 的说明做。
+  加 --except wiki/[,其他路径]：针对项目适配时，映射到别处的部分不按原位置列出和拷贝，
+      由 Agent 放到映射后的位置。
 """
 import argparse
 import json
@@ -113,8 +115,11 @@ def copy_to(root: Path, data: dict, parts: list, target: Path) -> int:
     return 0
 
 
-def listing(root: Path, parts: list, target=None) -> int:
+def listing(root: Path, parts: list, target=None, excepts=()) -> int:
     data = load(root)
+    # 适配时映射走的路径按「不带」处理，和 source_only 一起排除。
+    data["source_only"] = list(data.get("source_only", [])) + [
+        e.rstrip("/") + "/" if (root / e).is_dir() else e for e in excepts]
     unknown = [p for p in parts if p not in data["parts"]]
     if unknown:
         print("没有这个部分：%s。可选：%s" % ("、".join(unknown), "、".join(data["parts"])))
@@ -168,13 +173,16 @@ def main() -> int:
     group.add_argument("--check", action="store_true")
     group.add_argument("--list", metavar="部分")
     parser.add_argument("--copy-to", type=Path, metavar="目标项目")
+    parser.add_argument("--except", dest="excepts", default="", metavar="路径",
+                        help="逗号分隔；适配时映射到别处、不按原位置带的文件或目录")
     args = parser.parse_args()
-    if args.copy_to and not args.list:
-        parser.error("--copy-to 要和 --list 一起用")
+    if (args.copy_to or args.excepts) and not args.list:
+        parser.error("--copy-to、--except 要和 --list 一起用")
     root = args.root.resolve()
     if args.check:
         return check(root)
-    return listing(root, [p.strip() for p in args.list.split(",") if p.strip()], args.copy_to)
+    excepts = [e.strip() for e in args.excepts.split(",") if e.strip()]
+    return listing(root, [p.strip() for p in args.list.split(",") if p.strip()], args.copy_to, excepts)
 
 
 if __name__ == "__main__":

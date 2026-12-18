@@ -68,7 +68,7 @@ sources:
 | 看板 | 默认包含 workflow/dashboard/ | 同步其来源路径与场景；用户明确不采用时才省略 |
 | 项目构建 | Maven/Wrapper 或配置真实自定义命令 | 接入已有构建/测试，保留工具链与模块选择 |
 
-带哪些文件以来源仓库的 `workflow/adoption-manifest.json` 为准：在来源仓库执行 `python3 workflow/scripts/audit/adoption-manifest.py --list core,dashboard`（装门禁时加上 `gate`），再用同一命令加 `--copy-to <目标项目>` 把这些文件拷进目标：它只拷 Git 管着的文件，目标已有内容不同的同名文件时一个都不拷并列出冲突。把这份清单记进接入记录。来源仓库的回归测试会核对每个文件都在清单里归了类。不要整目录复制再挑着删，那样会把回归测试、门禁锁文件和指向门禁的钩子一起带进去。清单同时列出要合并的文件、`.gitignore` 要追加的行和 `.claude/settings.json` 要合并的钩子；没装门禁时，三个工具的钩子文件里不能有指向 `agent-gate` 的命令，AGENTS.md 也不提长任务门禁。项目适配按实际路径映射同一份清单。
+带哪些文件以来源仓库的 `workflow/adoption-manifest.json` 为准：在来源仓库执行 `python3 workflow/scripts/audit/adoption-manifest.py --list core,dashboard`（装门禁时加上 `gate`），再用同一命令加 `--copy-to <目标项目>` 把这些文件拷进目标：它只拷 Git 管着的文件，目标已有内容不同的同名文件时一个都不拷并列出冲突。针对项目适配时，映射到别处的部分加 `--except`（例如知识库改用已有目录时 `--except wiki/`），不按原位置拷，再放到映射后的位置。把这份清单记进接入记录。来源仓库的回归测试会核对每个文件都在清单里归了类。不要整目录复制再挑着删，那样会把回归测试、门禁锁文件和指向门禁的钩子一起带进去。清单同时列出要合并的文件、`.gitignore` 要追加的行和 `.claude/settings.json` 要合并的钩子；没装门禁时，三个工具的钩子文件里不能有指向 `agent-gate` 的命令，AGENTS.md 也不提长任务门禁。项目适配按实际路径映射同一份清单。
 
 两种模式均交付 project-setup.md，并在 `.local/knowtrail/adoption.md` 逐项记录补充状态。不要自动把源码包树变成已确认的业务分层。
 
