@@ -67,18 +67,40 @@ python3 workflow/dashboard/serve.py
 
 ## 接入项目
 
-KnowTrail 由规则、脚本、文档和模板组成。先让 Agent 能同时访问 KnowTrail 和目标项目，再在目标项目中发出需求。已有规范较多时，建议先做只读评估。
+KnowTrail 由规则、脚本、文档和模板组成，接进项目后项目自己就能跑，不依赖本仓库。接入和升级的规程写在[接入执行指南](workflow/guides/project-adoption.md)。拷哪些文件、升级时每个文件怎么处理、最后算不算通过，都由 `workflow/scripts/audit/adoption-manifest.py` 判断，不靠 Agent 自己挑、自己说了算。
 
-> 读取 KnowTrail 的 workflow/guides/project-adoption.md。先只读检查当前项目的规则、知识库、构建命令和工具钩子。列出可复用内容、拟修改路径、冲突和缺少的资料，先不要写文件。
+### 推荐：装 kt 技能，一句命令
 
-确定范围后，选择一种方式。
+```bash
+git clone https://github.com/iNorthward/KnowTrail.git
+sh KnowTrail/skills/install.sh
+```
 
-| 方式 | 适用情况 | 可以直接发给 Agent 的需求 |
+装好后，在目标项目里打开 Claude Code、Codex、Cursor 或 Grok：
+
+| 想做什么 | 发什么 |
+| --- | --- |
+| 第一次接入 | `/kt 接入`，可以跟补充，比如 `/kt 接入 知识库用 docs/知识库` |
+| 升到 KnowTrail 新版 | `/kt 升级` |
+| 只看接入状态 | `/kt 体检` |
+
+Codex 里把 `/kt` 写成 `$kt`。它先只读评估，把要你定的事一次问齐，你回「开工」才动手，交付时贴出验收脚本的原始结果。技能只能手动触发。详见[技能说明](skills/README.md)。
+
+### 不装技能：照下面的话发
+
+先让 Agent 能同时访问 KnowTrail 和目标项目。下面的 `<KnowTrail>` 换成本仓库的路径。第一步只读评估：
+
+> 读取 <KnowTrail>/workflow/guides/project-adoption.md。先只读检查当前项目的规则、知识库、构建命令和工具钩子，在 KnowTrail 目录跑 `python3 workflow/scripts/audit/adoption-manifest.py --list core,dashboard` 看要带哪些文件。列出可复用内容、拟修改路径、冲突和要我定的事，一次问齐，先不要写文件。
+
+确定范围后，选一种发给 Agent：
+
+| 方式 | 适用情况 | 发给 Agent 的话 |
 | --- | --- | --- |
-| 完整接入 | 新项目或愿意采用统一目录的团队 | 按 KnowTrail 接入执行指南完整接入当前项目，配置规则、Wiki、检查脚本和看板。遇到冲突保留原有工作并说明处理方案。 |
-| 针对项目适配 | 已有团队规范、知识库或构建流程 | 按 KnowTrail 接入执行指南适配当前项目，保留已有目录和构建方式，逐项验证规则加载与检查流程。 |
+| 完整接入 | 新项目或愿意采用统一目录的团队 | 按接入执行指南完整接入当前项目。拷文件只用 `adoption-manifest.py --list <部分> --copy-to <目标>`，不整目录复制；原有文件只加不改，回退只用 git。做完跑 `adoption-manifest.py --list <部分> --verify <目标>`，把输出原样贴给我，没通过不能说接入完成。 |
+| 针对项目适配 | 已有团队规范、知识库或构建流程 | 按接入执行指南适配当前项目，保留已有目录和构建方式，核心能力一项不少。映射到别处的部分拷文件时加 `--except`，再放到映射后的位置；其余同完整接入，最后以 `--verify` 的输出为准。 |
+| 升级 | 以前接入过 | 按接入执行指南升级当前项目。接入记录没写来源版本时用 `adoption-manifest.py --guess-base <目标>` 推断；用 `--list <部分> --upgrade <目标> --base <旧版>` 列出每个文件的处理方式，有冲突先列给我定，`--apply` 只落地没争议的。做完跑 `--verify <目标> --base <旧版>`，把输出原样贴给我。 |
 
-接入后分别确认工作流能否运行、项目资料是否补齐、业务行为是否验证。未确认的表关系或权限范围应明确标记。项目的 ORM、数据库和编码规范由团队决定。
+`<部分>` 一般是 `core,dashboard`，装长任务门禁时加 `gate`。接入后分别确认工作流能否运行、项目资料是否补齐、业务行为是否验证。未确认的表关系或权限范围应明确标记。项目的 ORM、数据库和编码规范由团队决定。
 
 - **环境**　完整检查需要 Bash、Python 3.9+、Git 和 ripgrep。编译和测试沿用目标项目的 JDK 与构建命令。Windows 薄入口依赖 Git Bash，尚未完成实机验证。
 - **按需启用**　版本 SQL 检查和 Wiki 定期复核默认关闭。接入项目默认不安装长任务门禁。启用后需在每个实际使用的客户端验证停止钩子。

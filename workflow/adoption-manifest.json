@@ -24,7 +24,7 @@
         "LICENSE": "workflow/LICENSE"
       },
       "merge": {
-        "AGENTS.md": "按接入指南把工作流入口并进目标 AGENTS.md，带上成对的 agent-rules 标记。不带只适用于 KnowTrail 本仓的内容：「本仓库验证」节，以及「收尾与维护」里关于本仓回归测试、产品说明、门禁副本的句子；没装的「长任务门禁」「测试基座」节也不带；没装门禁时，其他节里提到长任务门禁的句子也删掉",
+        "AGENTS.md": "按接入指南把工作流入口并进目标 AGENTS.md，带上成对的 agent-rules 标记和「规则分层」一节（那张带语义钩子列的表）；目标原来在别的节名下有这张表的，合并成一份，不能两边都丢。不带只适用于 KnowTrail 本仓的内容：「本仓库验证」节，以及「收尾与维护」里关于本仓回归测试、产品说明、门禁副本的句子；没装的「长任务门禁」「测试基座」节也不带；没装门禁时，其他节里提到长任务门禁的句子也删掉",
         "CLAUDE.md": "只保留一行 @AGENTS.md，原有内容先并进 AGENTS.md",
         ".gitignore": "只按条目追加下面 gitignore 里目标还没有的行，原有的行一个字都不改",
         ".claude/settings.json": "只合并下面 claude_hooks 里的钩子，目标原有的设置和钩子保留"
@@ -111,6 +111,7 @@
     "workflow/tests/",
     "workflow/adoption-manifest.json",
     "workflow/scripts/audit/adoption-manifest.py",
-    "workflow/dashboard/assets/overview.png"
+    "workflow/dashboard/assets/overview.png",
+    "skills/"
   ]
 }

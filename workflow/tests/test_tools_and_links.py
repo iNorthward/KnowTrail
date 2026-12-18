@@ -1,6 +1,6 @@
 """三个工具的规则入口、agent-gate 副本锁定、测试基座提醒和审计草稿。只在临时副本里操作。"""
 
-import json, os, shutil, subprocess, sys, tempfile, unittest
+import json, os, re, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -416,6 +416,57 @@ class ToolsAndLinksTests(unittest.TestCase):
         record.write_text(record.read_text() + "删掉「金额一律用 BigDecimal。」：用户同意，移到团队规范\n")
         out = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True)
         self.assertNotIn("BigDecimal", out.stdout, "接入记录里说明过的就放行")
+
+    def test_entry_must_keep_referenced_sections_and_semantic_hook_table(self):
+        agents = self.root / "AGENTS.md"
+        text = agents.read_text(encoding="utf-8")
+        start = text.index("## 规则分层")
+        end = text.index("\n## ", start + 1)
+        agents.write_text(text[:start] + text[end + 1:], encoding="utf-8")
+        out = self.run_("python3", ENTRY)
+        self.assertEqual(out.returncode, 1, out.stdout)
+        self.assertIn("提到「规则分层」，但入口和规则里没有这个标题", out.stdout)
+        self.assertIn("没有带「语义钩子」列的规则表", out.stdout)
+
+    def test_verify_flags_unreplaced_dashboard_placeholder(self):
+        target = Path(self.temp.name) / "placeholder-app"
+        self._adopt(target)
+        page = target / "workflow/dashboard/index.html"
+        page.write_text(page.read_text().replace("</body>", "<img src=\"__BRAND_HEADER_ICON__\"></body>", 1))
+        out = subprocess.run(["python3", MANIFEST, "--list", "core,dashboard", "--verify", str(target)],
+                             cwd=ROOT, text=True, capture_output=True)
+        self.assertEqual(out.returncode, 1)
+        self.assertIn("__BRAND_HEADER_ICON__", out.stdout)
+
+    def test_kt_skill_only_runs_on_command_and_cards_use_real_tool_flags(self):
+        skill = ROOT / "skills/kt"
+        text = (skill / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("disable-model-invocation: true", text)
+        self.assertIn("allow_implicit_invocation: false", (skill / "agents/openai.yaml").read_text())
+        for card in re.findall(r"`(stages/[\w-]+\.md)`", text):
+            self.assertTrue((skill / card).is_file(), card)
+        usage = subprocess.run(["python3", MANIFEST, "--help"], cwd=ROOT, text=True, capture_output=True).stdout
+        cards = "".join(p.read_text(encoding="utf-8") for p in skill.rglob("*.md"))
+        cards += (ROOT / "README.md").read_text(encoding="utf-8") + (ROOT / "README.en.md").read_text(encoding="utf-8")
+        for flag in set(re.findall(r"(?<![\w-])--(?:copy-to|except|guess-base|upgrade|apply|verify|base|list|check)\b", cards)):
+            self.assertIn(flag, usage, "卡片或 README 写的 %s 脚本里没有" % flag)
+
+    def test_skill_install_links_every_tool_and_records_source(self):
+        home = Path(self.temp.name) / "home"
+        home.mkdir()
+        env = dict(os.environ, HOME=str(home))
+        for _ in range(2):
+            out = subprocess.run(["sh", "skills/install.sh"], cwd=ROOT, env=env, text=True, capture_output=True)
+            self.assertEqual(out.returncode, 0, out.stderr)
+        for tool in (".claude", ".agents", ".cursor"):
+            link = home / tool / "skills/kt"
+            self.assertTrue(link.is_symlink(), link)
+            self.assertTrue((link / "SKILL.md").is_file())
+        self.assertEqual((home / ".kt/来源.md").read_text().strip(), str(ROOT.resolve()))
+        (home / ".claude/skills/kt").unlink()
+        (home / ".claude/skills/kt").mkdir()
+        out = subprocess.run(["sh", "skills/install.sh"], cwd=ROOT, env=env, text=True, capture_output=True)
+        self.assertIn("跳过", out.stdout, "已有同名真实目录时不覆盖")
 
     def test_project_without_gate_skips_vendor_check(self):
         shutil.rmtree(self.root / "agent-gate")

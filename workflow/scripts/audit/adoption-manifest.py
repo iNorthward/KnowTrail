@@ -446,6 +446,14 @@ def verify(root: Path, data: dict, parts: list, target: Path, base=None) -> int:
         fails.append("workflow/config.json 的 packs 里没有 wiki：Wiki 是必需能力，不能关掉")
     if "dashboard" in parts:
         checks.append(("看板", ["python3", "workflow/dashboard/build-workflow-page.py", "--check"]))
+    page = target / "workflow/dashboard/index.html"
+    if "dashboard" in parts and page.is_file():
+        left = sorted(set(re.findall(r"__[A-Z][A-Z0-9_]*__", page.read_text(encoding="utf-8", errors="replace"))))
+        if left:
+            fails.append("看板 index.html 里还有没替换的占位符 %s：模板用了生成脚本不认识的占位符" % "、".join(left))
+    # 用来源里最新的入口检查再查一遍：目标里的副本可能还是旧版，查不出新版才有的问题。
+    checks.append(("入口检查（来源最新版）",
+                   ["python3", str(root / "workflow/scripts/audit/lint-agent-entry.py"), "--root", str(target)]))
     for name, cmd in checks:
         code, out = run_in(target, *cmd)
         if code != 0:

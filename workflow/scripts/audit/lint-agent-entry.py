@@ -122,6 +122,30 @@ def check_entry(root: Path, where: list) -> list:
     return problems
 
 
+SECTION_REF = re.compile(r"「([^」]+)」(?:表|一节|节)")
+
+
+def check_sections(root: Path) -> list:
+    """入口说「见某某表/节」，就要真有这个标题；提到语义钩子，就要真有那张带语义钩子列的规则表。"""
+    sources = [root / n for n in ENTRY_FILES] + sorted((root / ".cursor/rules").rglob("*.mdc"))
+    texts = {p: p.read_text(encoding="utf-8") for p in sources if p.is_file()}
+    headings = [l for text in texts.values() for l in text.splitlines() if l.startswith("#")]
+    has_hook_table = any(l.startswith("|") and "语义钩子" in l for text in texts.values() for l in text.splitlines())
+    problems = []
+    for name in ENTRY_FILES:
+        path = root / name
+        if path not in texts:
+            continue
+        for no, line in enumerate(texts[path].splitlines(), 1):
+            for ref in SECTION_REF.findall(line):
+                if not any(ref in h for h in headings):
+                    problems.append("%s:%d 提到「%s」，但入口和规则里没有这个标题" % (name, no, ref))
+            if "语义钩子" in line and not line.startswith("|") and not has_hook_table:
+                problems.append("%s:%d 提到语义钩子，但入口和规则里没有带「语义钩子」列的规则表（新版放在「规则分层」一节）"
+                                % (name, no))
+    return problems
+
+
 def check_gate(root: Path) -> list:
     if (root / GATE_DIR).is_dir():
         return []
@@ -143,11 +167,11 @@ def main() -> int:
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[3])
     root = parser.parse_args().root.resolve()
     where = bases(root)
-    problems = check_hooks(where) + check_entry(root, where) + check_gate(root)
+    problems = check_hooks(where) + check_entry(root, where) + check_sections(root) + check_gate(root)
     for item in problems:
         print("FAIL: " + item)
     if not problems:
-        print("OK: 钩子调用的脚本和入口提到的路径都存在")
+        print("OK: 钩子调用的脚本、入口提到的路径和章节都存在")
     return 1 if problems else 0
 
 

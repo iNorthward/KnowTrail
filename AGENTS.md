@@ -66,7 +66,7 @@ python3 workflow/dashboard/build-workflow-page.py --check
 
 工具钩子只做提醒和同步，不代替收尾检查：`.claude/settings.json` 在改了 `.mdc` 后自动重新生成规则入口，并在新会话开始时列出工作区已有的未提交改动。
 
-路径索引在 `workflow/README.md`。只有用户明确要求把 KnowTrail 接进某个项目时，才读 `workflow/guides/project-adoption.md`；两种接法都带 `workflow/project-setup.md`。普通开发不走接入。不要把本仓库「没有业务 POM」写进目标项目的入口。
+路径索引在 `workflow/README.md`。`skills/kt/` 是给使用者装的接入技能，不带进接入项目；改接入规矩先改接入指南和 `adoption-manifest.py`，技能只补带路和把关。只有用户明确要求把 KnowTrail 接进某个项目时，才读 `workflow/guides/project-adoption.md`；两种接法都带 `workflow/project-setup.md`。普通开发不走接入。不要把本仓库「没有业务 POM」写进目标项目的入口。
 
 ## 长任务门禁（agent-gate）
 

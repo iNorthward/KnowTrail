@@ -1,0 +1,5 @@
+interface:
+  display_name: "知序接入"
+  short_description: "KnowTrail 接入、升级、体检"
+policy:
+  allow_implicit_invocation: false

@@ -67,18 +67,40 @@ For offline reading, open `workflow/dashboard/index.html` in your browser after 
 
 ## Adoption
 
-Make the KnowTrail directory and your target repository accessible to the same coding agent. Start with a read-only review if you already have project conventions.
+KnowTrail consists of rules, scripts, documents and templates. Once adopted, the project runs on its own copy. The [adoption guide](workflow/guides/project-adoption.md) (in Chinese) describes the procedure. `workflow/scripts/audit/adoption-manifest.py` decides which files to copy, how each file is handled during an upgrade, and whether the result passes. Your agent does not get to pick files or declare success on its own.
 
-> Read KnowTrail's workflow/guides/project-adoption.md. Review this project's rules, documentation, build commands and tool hooks. List what can be reused, proposed file changes, conflicts and missing information. Do not write any files yet.
+### Recommended: install the kt skill
 
-Then choose an approach that fits your repository.
+```bash
+git clone https://github.com/iNorthward/KnowTrail.git
+sh KnowTrail/skills/install.sh
+```
+
+Then open Claude Code, Codex, Cursor or Grok in the target project:
+
+| Goal | Command |
+| --- | --- |
+| First adoption | `/kt 接入`, optionally followed by notes |
+| Upgrade to a newer KnowTrail | `/kt 升级` |
+| Check adoption status (read-only) | `/kt 体检` |
+
+In Codex, write `$kt` instead of `/kt`. The skill reviews first, asks all open questions at once and waits for you to reply 「开工」 (go) before changing anything. Its report includes the raw output of the verification script. The skill only runs when you invoke it. See [skills/README.md](skills/README.md) (in Chinese).
+
+### Without the skill
+
+Make the KnowTrail directory and your target repository accessible to the same agent. Replace `<KnowTrail>` with the path of this repository. Start with a read-only review:
+
+> Read <KnowTrail>/workflow/guides/project-adoption.md. Review this project's rules, documentation, build commands and tool hooks. In the KnowTrail directory, run `python3 workflow/scripts/audit/adoption-manifest.py --list core,dashboard` to see which files will be copied. List what can be reused, proposed file changes, conflicts and every decision you need from me. Do not write any files yet.
+
+Then send one of these:
 
 | Approach | What to ask your agent to do |
 | --- | --- |
-| Standard layout | Follow the KnowTrail adoption guide and set up the rules, wiki, scripts and workflow board. Identify conflicts before replacing any existing work. |
-| Adapt to the project | Keep the project's conventions, documentation paths and build system. Map KnowTrail's checks to them and verify each integration point. |
+| Standard layout | Follow the adoption guide. Copy files only with `adoption-manifest.py --list <parts> --copy-to <target>`, never by copying whole directories. Only add lines to existing files, and undo only with git. When done, run `adoption-manifest.py --list <parts> --verify <target>` and paste its output unchanged. Do not report success unless it passes. |
+| Adapt to the project | Follow the adoption guide, keep the project's directories and build system, and keep every core capability. Copy mapped parts with `--except` and place them at their mapped paths. Otherwise as above; `--verify` decides. |
+| Upgrade | Follow the adoption guide. If the adoption record lacks the source version, infer it with `adoption-manifest.py --guess-base <target>`. Run `--list <parts> --upgrade <target> --base <old>` to classify each file, list conflicts for me first, and use `--apply` only for undisputed files. When done, run `--verify <target> --base <old>` and paste its output unchanged. |
 
-Review workflow setup, missing project knowledge and business verification separately. Document open questions about data relationships or permissions. The workflow leaves the ORM, database and coding conventions to the project.
+`<parts>` is usually `core,dashboard`; add `gate` for the long-task gate. Review workflow setup, missing project knowledge and business verification separately. Document open questions about data relationships or permissions. The workflow leaves the ORM, database and coding conventions to the project.
 
 - **Requirements.** The full checks use Bash, Python 3.9+, Git and ripgrep. Java builds use your project's JDK and build commands. The Windows wrappers depend on Git Bash and have not been verified on Windows.
 - **Optional features.** Versioned SQL checks and periodic wiki reminders are off by default. The long-task gate is opt-in for adopting projects. Test the stop hook in each client you use.

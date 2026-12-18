@@ -6,6 +6,7 @@
 
 ### 新增
 
+- 新增接入技能 `skills/kt`：`sh skills/install.sh` 装到 Claude Code、Codex、Cursor、Grok 后，在目标项目里用 `/kt 接入`、`/kt 升级`、`/kt 体检`（Codex 写 `$kt`）一句命令完成接入、升级和体检，拷文件、列差异、验收都走 `adoption-manifest.py`。README「接入项目」改写：不装技能的发话也要求用这些工具，并以 `--verify` 的原始输出为准。入口检查新增：入口说「见某某表/节」就要真有这个标题，提到语义钩子就要有带语义钩子列的规则表；`--verify` 另用来源最新版的入口检查核对目标，并拦下看板里没替换的占位符。
 - [英文说明](README.en.md)、[贡献指南](CONTRIBUTING.md)和[第三方声明](THIRD_PARTY_NOTICES.md)。
 - 首页提供使用示例路径查看规则匹配的命令，无需先接入 Java 项目。
 - 看板增加两个场景入口，可从已有 Mapper 查询和新增 HTTP 接口进入各自的检查流程。
