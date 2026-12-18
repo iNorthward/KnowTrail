@@ -22,11 +22,16 @@
       新增、目标没有但旧版有，再列新版不再带的文件和要手动合并的文件（AGENTS.md 规则表标记、
       .gitignore 缺的行、settings.json 缺的钩子）。加 --apply 只落地能直接更新、可自动合并、新增三类，
       其余不动。适配项目同样可加 --except。
+  python3 workflow/scripts/audit/adoption-manifest.py --list core,dashboard --verify <目标项目>
+      接入或升级做完后的客观验收：目标里的检查都通过、原有文件只加不改、清单文件都在、
+      没有清单外的多余文件（知识库换目录的按 wiki_root 映射对照）、接入记录写了来源提交号、
+      回退命令没有 rm、规则同步钩子已合并。基础接入能不能报通过，以它为准。
 """
 import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -369,6 +374,94 @@ def collect_merge(data: dict, parts: list) -> dict:
     return merge
 
 
+def run_in(target: Path, *cmd):
+    done = subprocess.run(list(cmd), cwd=target, text=True, capture_output=True)
+    return done.returncode, (done.stdout + done.stderr).strip()
+
+
+def verify(root: Path, data: dict, parts: list, target: Path) -> int:
+    """接入后的客观验收：结果只看命令和文件，不看 Agent 怎么说。"""
+    target = target.resolve()
+    if target == root or root in target.parents or not (target / "workflow/config.json").is_file():
+        print("目标不对：%s（要是已经接入、有 workflow/config.json 的项目，而且不是来源仓库本身）" % target)
+        return 2
+    fails, notes = [], []
+    config = json.loads((target / "workflow/config.json").read_text(encoding="utf-8"))
+    wiki_root = (config.get("wiki_root") or "wiki").strip("/")
+    packs = config.get("packs") or []
+
+    checks = [("lint-agent-docs", ["bash", "workflow/scripts/audit/lint-agent-docs.sh"])]
+    if "wiki" in packs:
+        checks += [(name, ["bash", "workflow/scripts/wiki/%s.sh" % name])
+                   for name in ("lint-wiki-format", "lint-wiki-index", "lint-wiki-symptoms")]
+    else:
+        fails.append("workflow/config.json 的 packs 里没有 wiki：Wiki 是必需能力，不能关掉")
+    if "dashboard" in parts:
+        checks.append(("看板", ["python3", "workflow/dashboard/build-workflow-page.py", "--check"]))
+    for name, cmd in checks:
+        code, out = run_in(target, *cmd)
+        if code != 0:
+            bad = [l for l in out.splitlines() if "FAIL" in l or "differs" in l][:5] or out.splitlines()[-3:]
+            fails.append("%s 没通过：%s" % (name, " | ".join(bad)))
+
+    code, out = run_in(target, "git", "diff", "--numstat", "HEAD")
+    for line in out.splitlines():
+        cells = line.split("\t")
+        if len(cells) == 3 and cells[1] not in ("0", "-"):
+            fails.append("原有文件 %s 删改了 %s 行：合并只能加行" % (cells[2], cells[1]))
+
+    files = [f for f in tracked(root) if (root / f).is_file()]
+    copy, copy_as = collect(data, parts, files)
+    mapped = wiki_root != "wiki"
+    expected = set(copy_as.values())
+    for f in copy:
+        dst = wiki_root + f[len("wiki"):] if mapped and f.startswith("wiki/") else f
+        expected.add(dst)
+        if not (target / dst).is_file():
+            fails.append("清单里的 %s 没带进来" % dst)
+
+    allowed = {"AGENTS.md", "CLAUDE.md"} | set(collect_merge(data, parts))
+    generated = [p for name in parts for p in data["parts"][name].get("generate", {})]
+    code, out = run_in(target, "git", "ls-files", "-o", "--exclude-standard", "-z")
+    for f in out.split("\0"):
+        if not f or f in expected or f in allowed or f.startswith(".local/"):
+            continue
+        if any(covers(g, f) for g in generated):
+            continue
+        fails.append("清单外多出 %s：删掉，或者在接入记录里说明为什么要它" % f)
+
+    record = target / ".local/knowtrail/adoption.md"
+    if not record.is_file():
+        fails.append("没有接入记录 .local/knowtrail/adoption.md")
+    else:
+        text = record.read_text(encoding="utf-8", errors="replace")
+        found = False
+        for word in set(re.findall(r"\b[0-9a-f]{7,40}\b", text)):
+            if subprocess.run(["git", "cat-file", "-e", word + "^{commit}"], cwd=root, capture_output=True).returncode == 0:
+                found = True
+                break
+        if not found:
+            fails.append("接入记录里没有来源仓库的提交号：以后升级要靠它找旧版")
+        if re.search(r"(^|[\s;&|`])rm\s+-", text, re.M):
+            fails.append("接入记录里的回退命令用了 rm：改成 git clean -fd -- <新增路径> 和 git checkout -- <合并过的文件>")
+
+    hooks = [h["command"] for name in parts for g in data["parts"][name].get("claude_hooks", {}).values()
+             for item in g for h in item["hooks"]]
+    settings = target / ".claude/settings.json"
+    text = settings.read_text(encoding="utf-8", errors="replace") if settings.is_file() else ""
+    missing = [h for h in hooks if json.dumps(h)[1:-1] not in text]
+    if missing:
+        fails.append(".claude/settings.json 还缺 %d 条规则同步钩子" % len(missing))
+
+    for item in fails:
+        print("FAIL: " + item)
+    if fails:
+        print("基础接入自动检查：未通过（%d 项）。修好再报通过；修不了的，基础接入写「部分」并逐条列出。" % len(fails))
+        return 1
+    print("基础接入自动检查：通过（%s）" % "、".join(name for name, _ in checks))
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", type=Path, default=ROOT)
@@ -379,12 +472,13 @@ def main() -> int:
     parser.add_argument("--copy-to", type=Path, metavar="目标项目")
     parser.add_argument("--upgrade", type=Path, metavar="目标项目")
     parser.add_argument("--base", metavar="旧版提交")
+    parser.add_argument("--verify", type=Path, metavar="目标项目")
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--except", dest="excepts", default="", metavar="路径",
                         help="逗号分隔；适配时映射到别处、不按原位置带的文件或目录")
     args = parser.parse_args()
-    if (args.copy_to or args.excepts or args.upgrade) and not args.list:
-        parser.error("--copy-to、--except、--upgrade 要和 --list 一起用")
+    if (args.copy_to or args.excepts or args.upgrade or args.verify) and not args.list:
+        parser.error("--copy-to、--except、--upgrade、--verify 要和 --list 一起用")
     if bool(args.upgrade) != bool(args.base) or (args.apply and not args.upgrade):
         parser.error("--upgrade 和 --base 要一起给；--apply 只能和 --upgrade 一起用")
     if args.upgrade and args.copy_to:
@@ -395,6 +489,10 @@ def main() -> int:
     if args.check:
         return check(root)
     excepts = [e.strip() for e in args.excepts.split(",") if e.strip()]
+    if args.verify:
+        parts = [p.strip() for p in args.list.split(",") if p.strip()]
+        data = load(root)
+        return verify(root, data, parts, args.verify)
     if args.upgrade:
         parts = [p.strip() for p in args.list.split(",") if p.strip()]
         data = load(root)

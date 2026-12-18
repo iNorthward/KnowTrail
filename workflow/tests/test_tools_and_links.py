@@ -313,6 +313,73 @@ class ToolsAndLinksTests(unittest.TestCase):
         for name in ("能直接更新", "可自动合并", "有冲突", "新增", "项目内容不动"):
             self.assertEqual(groups[name], [], text)
 
+    def _adopt(self, target):
+        """照清单做一份最小完整接入（不装门禁），给 --verify 当合格样本。"""
+        target.mkdir()
+        (target / "README.md").write_text("# 业务项目\n\n原有说明。\n")
+        (target / ".gitignore").write_text("target/\n")
+        run = lambda *cmd: subprocess.run(list(cmd), cwd=target, text=True, capture_output=True, check=True)
+        run("git", "init", "-q", "-b", "main")
+        run("git", "add", "-A")
+        run("git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "基线")
+        out = subprocess.run(["python3", MANIFEST, "--list", "core,dashboard", "--copy-to", str(target)],
+                             cwd=ROOT, text=True, capture_output=True)
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        data = json.loads((ROOT / "workflow/adoption-manifest.json").read_text())["parts"]["core"]
+        shutil.copy2(ROOT / "LICENSE", target / "workflow/LICENSE")
+        agents = (ROOT / "AGENTS.md").read_text()
+        for title in ["## 本仓库验证", "## 长任务门禁（agent-gate）", "## 测试基座（TestDock）"]:
+            start = agents.index(title)
+            agents = agents[:start] + agents[agents.index("\n## ", start + 1) + 1:]
+        agents = "\n".join(l for l in agents.splitlines() if "workflow/tests/" not in l and "长任务门禁" not in l
+                           and "agent-gate" not in l) + "\n"
+        (target / "AGENTS.md").write_text(agents)
+        (target / "CLAUDE.md").write_text("@AGENTS.md\n")
+        (target / ".claude").mkdir()
+        (target / ".claude/settings.json").write_text(json.dumps({"hooks": data["claude_hooks"]}, ensure_ascii=False))
+        with (target / ".gitignore").open("a") as fh:
+            fh.write("".join(line + "\n" for line in data["gitignore"]))
+        head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, text=True, capture_output=True).stdout
+        (target / ".local/knowtrail").mkdir(parents=True)
+        (target / ".local/knowtrail/adoption.md").write_text(
+            "来源：%s\n回退：git clean -fd -- workflow wiki .cursor .claude AGENTS.md CLAUDE.md；git checkout -- .gitignore\n" % head)
+        run("python3", "workflow/scripts/rules/agent_rules.py", "sync")
+        run("python3", "workflow/dashboard/build-workflow-page.py")
+
+    def _verify(self, target):
+        return subprocess.run(["python3", MANIFEST, "--list", "core,dashboard", "--verify", str(target)],
+                              cwd=ROOT, text=True, capture_output=True)
+
+    def test_verify_passes_clean_adoption_and_catches_each_problem(self):
+        target = Path(self.temp.name) / "adopted-app"
+        self._adopt(target)
+        out = self._verify(target)
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+
+        readme = target / "README.md"
+        readme.write_text("# 业务项目\n")
+        out = self._verify(target)
+        self.assertEqual(out.returncode, 1)
+        self.assertIn("原有文件 README.md", out.stdout)
+        readme.write_text("# 业务项目\n\n原有说明。\n")
+
+        stray = target / "wiki/.templates/bugfix.md"
+        stray.parent.mkdir(parents=True)
+        stray.write_text("x\n")
+        self.assertIn("清单外多出 wiki/.templates/bugfix.md", self._verify(target).stdout)
+        shutil.rmtree(stray.parent)
+
+        record = target / ".local/knowtrail/adoption.md"
+        saved = record.read_text()
+        record.write_text(saved + "rm -rf .cursor/rules\n")
+        self.assertIn("回退命令用了 rm", self._verify(target).stdout)
+        record.write_text("没写版本\n")
+        self.assertIn("没有来源仓库的提交号", self._verify(target).stdout)
+        record.write_text(saved)
+
+        (target / ".claude/settings.json").write_text("{}")
+        self.assertIn("规则同步钩子", self._verify(target).stdout)
+
     def test_project_without_gate_skips_vendor_check(self):
         shutil.rmtree(self.root / "agent-gate")
         out = self.run_("python3", VENDOR)

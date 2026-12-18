@@ -92,6 +92,10 @@
       ],
       "copy_as": {
         "THIRD_PARTY_NOTICES.md": "workflow/THIRD_PARTY_NOTICES.md"
+      },
+      "generate": {
+        ".codex/hooks.json": "python3 agent-gate/agent_gate.py install（合并 Codex 的门禁钩子）",
+        ".cursor/hooks.json": "python3 agent-gate/agent_gate.py install（合并 Cursor 的门禁钩子）"
       }
     }
   },
