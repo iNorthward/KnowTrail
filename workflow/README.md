@@ -11,7 +11,7 @@
 | `.cursor/rules/agent-workflow.mdc` | 三档表、收尾命令、硬门禁 |
 | `.cursor/rules/java-*.mdc` | Java、Wiki、索引和版本 SQL 规则 |
 | `.claude/rules/`、AGENTS.md 规则表 | 由 `scripts/rules/agent_rules.py sync` 从上面的 `.mdc` 生成，不手改 |
-| `agent-gate/`、`agent-gate.lock.json` | 长任务门禁（TestDock 的副本）和它的版本锁 |
+| `agent-gate/`、`agent-gate.lock.json` | 长任务门禁（TestDock 的副本）和它的版本锁；可选，装了门禁的项目才有 |
 | [guides/README.md](guides/README.md) | 开任务阅读集、场景核查、审计与 Wiki 写法；不属于业务知识 |
 | `task-start.md` | 五问、加载顺序、按档执行的阅读步骤 |
 | `config.json` | 路径、可选 JDK 主版本、构建命令、热表、附加检查和可选的测试基座 |

@@ -26,6 +26,9 @@ class CoreTests(unittest.TestCase):
             )
         for name in ["AGENTS.md", "CLAUDE.md", "README.md", ".gitignore"]:
             shutil.copy2(ROOT / name, self.root / name)
+        for name in [".claude/settings.json", ".codex/hooks.json", ".cursor/hooks.json"]:
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / name, self.root / name)
 
     def run_(self, *args):
         return subprocess.run(args, cwd=self.root, text=True, capture_output=True)

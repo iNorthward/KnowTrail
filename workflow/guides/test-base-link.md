@@ -2,13 +2,13 @@
 title: 与测试基座（TestDock）对接
 module: workflow
 type: guide
-updated: 2026-12-08
+updated: 2026-12-18
 sources:
   - workflow/scripts/audit/test-base-affected.py
   - workflow/scripts/lib/workflow_support.py
   - workflow/scripts/finish-audit.sh
   - workflow/config.json
-  - agent-gate/README.md
+  - https://github.com/iNorthward/KnowTrail/blob/main/agent-gate/README.md
 ---
 
 <!-- wiki:metadata:start -->
@@ -18,8 +18,8 @@ sources:
 |---|---|
 | module | workflow |
 | type | guide |
-| updated | 2026-12-08 |
-| sources | workflow/scripts/audit/test-base-affected.py · workflow/scripts/lib/workflow_support.py · workflow/scripts/finish-audit.sh · workflow/config.json · agent-gate/README.md |
+| updated | 2026-12-18 |
+| sources | workflow/scripts/audit/test-base-affected.py · workflow/scripts/lib/workflow_support.py · workflow/scripts/finish-audit.sh · workflow/config.json · https://github.com/iNorthward/KnowTrail/blob/main/agent-gate/README.md |
 <!-- wiki:metadata:end -->
 
 ## 前提

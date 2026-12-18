@@ -1,0 +1,112 @@
+{
+  "说明": "接入时往目标项目带哪些文件。Agent 用 adoption-manifest.py --list 看清单、--copy-to 拷文件，不要整目录复制再挑着删。copy：带进去（目标已有同名文件时按接入指南当冲突处理）；copy_as：换个位置带进去；merge：和目标已有的内容合并，不覆盖；generate：接入后用命令生成；source_only：只属于 KnowTrail 本仓，不带。新增或删除本仓文件后在这里归类，adoption-manifest.py --check 会核对。",
+  "parts": {
+    "core": {
+      "说明": "每次接入都带：规则、运行文件、指南、模板、Wiki 骨架。",
+      "copy": [
+        ".cursor/rules/agent-workflow.mdc",
+        ".cursor/rules/java-coding-standards.mdc",
+        ".cursor/rules/java-index.mdc",
+        ".cursor/rules/java-version-delivery.mdc",
+        ".cursor/rules/java-wiki.mdc",
+        ".cursor/rules/custom/.gitkeep",
+        ".cursor/rules/local/.gitkeep",
+        "workflow/README.md",
+        "workflow/config.json",
+        "workflow/project-setup.md",
+        "workflow/task-start.md",
+        "workflow/guides/",
+        "workflow/templates/",
+        "workflow/scripts/",
+        "wiki/"
+      ],
+      "copy_as": {
+        "LICENSE": "workflow/LICENSE"
+      },
+      "merge": {
+        "AGENTS.md": "按接入指南把工作流入口并进目标 AGENTS.md，带上成对的 agent-rules 标记。不带只适用于 KnowTrail 本仓的内容：「本仓库验证」节，以及「收尾与维护」里关于本仓回归测试、产品说明、门禁副本的句子；没装的「长任务门禁」「测试基座」节也不带；没装门禁时，其他节里提到长任务门禁的句子也删掉",
+        "CLAUDE.md": "只保留一行 @AGENTS.md，原有内容先并进 AGENTS.md",
+        ".gitignore": "只按条目追加下面 gitignore 里目标还没有的行，原有的行一个字都不改",
+        ".claude/settings.json": "只合并下面 claude_hooks 里的钩子，目标原有的设置和钩子保留"
+      },
+      "generate": {
+        ".claude/rules/": "python3 workflow/scripts/rules/agent_rules.py sync"
+      },
+      "claude_hooks": {
+        "SessionStart": [
+          {
+            "matcher": "startup",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"$CLAUDE_PROJECT_DIR/workflow/scripts/rules/claude-hook.py\" session-start"
+              }
+            ]
+          }
+        ],
+        "PostToolUse": [
+          {
+            "matcher": "Write|Edit",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"$CLAUDE_PROJECT_DIR/workflow/scripts/rules/claude-hook.py\" post-edit"
+              }
+            ]
+          }
+        ]
+      },
+      "gitignore": [
+        "/.local/",
+        ".cursor/rules/local/*",
+        "!.cursor/rules/local/.gitkeep",
+        ".claude/rules/local/",
+        ".claude/settings.local.json",
+        "wiki/.agent/"
+      ]
+    },
+    "dashboard": {
+      "说明": "工作流看板，默认带；用户明确不要才省略。",
+      "copy": [
+        "workflow/dashboard/README.md",
+        "workflow/dashboard/assets/trail.svg",
+        "workflow/dashboard/assets/workflow-mark.svg",
+        "workflow/dashboard/build-workflow-page.py",
+        "workflow/dashboard/page.template.html",
+        "workflow/dashboard/serve.py",
+        "workflow/dashboard/update-prompt.txt",
+        "workflow/dashboard/update.sh"
+      ],
+      "generate": {
+        "workflow/dashboard/index.html": "python3 workflow/dashboard/build-workflow-page.py"
+      }
+    },
+    "gate": {
+      "说明": "长任务门禁，默认不装；用户要才带。按目标项目改好 agent-gate/project.json 后执行 python3 agent-gate/agent_gate.py install，由它把停止钩子和会话开始钩子合并进三个工具的钩子文件，不从本仓的钩子文件复制。",
+      "copy": [
+        "agent-gate/README.md",
+        "agent-gate/agent_gate.py",
+        "agent-gate/project.json",
+        "agent-gate/tests/",
+        "workflow/agent-gate.lock.json"
+      ],
+      "copy_as": {
+        "THIRD_PARTY_NOTICES.md": "workflow/THIRD_PARTY_NOTICES.md"
+      }
+    }
+  },
+  "source_only": [
+    "README.md",
+    "README.en.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    ".editorconfig",
+    ".gitattributes",
+    ".codex/hooks.json",
+    ".cursor/hooks.json",
+    "workflow/tests/",
+    "workflow/adoption-manifest.json",
+    "workflow/scripts/audit/adoption-manifest.py",
+    "workflow/dashboard/assets/overview.png"
+  ]
+}

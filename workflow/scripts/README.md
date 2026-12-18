@@ -4,7 +4,7 @@
 
 | 目录 | 职责 |
 |---|---|
-| audit/ | 改动范围、Agent 指引检查、审计草稿、测试基座必测案例提醒、agent-gate 副本核对 |
+| audit/ | 改动范围、Agent 指引检查（含钩子和入口路径核对）、审计草稿、测试基座必测案例提醒、agent-gate 副本核对；本仓专用的接入文件清单核对 |
 | rules/ | 规则同步与按路径查询（三个工具共用一份原稿）、Claude Code 钩子 |
 | build/ | 按范围构建、项目命令入口、Windows 薄入口 |
 | java/ | 参数文档保护、Java diff 编排、HTTP Mapping 差异提示 |

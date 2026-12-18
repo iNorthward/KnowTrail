@@ -2,14 +2,14 @@
 title: 长任务门禁在开发侧的用法
 module: workflow
 type: guide
-updated: 2026-12-14
+updated: 2026-12-18
 sources:
-  - agent-gate/README.md
-  - agent-gate/project.json
-  - workflow/agent-gate.lock.json
+  - https://github.com/iNorthward/KnowTrail/blob/main/agent-gate/README.md
+  - https://github.com/iNorthward/KnowTrail/blob/main/agent-gate/project.json
+  - https://github.com/iNorthward/KnowTrail/blob/main/workflow/agent-gate.lock.json
   - workflow/scripts/audit/agent-gate-vendor.py
   - AGENTS.md
-  - agent-gate/agent_gate.py
+  - https://github.com/iNorthward/KnowTrail/blob/main/agent-gate/agent_gate.py
 ---
 
 <!-- wiki:metadata:start -->
@@ -19,8 +19,8 @@ sources:
 |---|---|
 | module | workflow |
 | type | guide |
-| updated | 2026-12-14 |
-| sources | agent-gate/README.md · agent-gate/project.json · workflow/agent-gate.lock.json · workflow/scripts/audit/agent-gate-vendor.py · AGENTS.md · agent-gate/agent_gate.py |
+| updated | 2026-12-18 |
+| sources | https://github.com/iNorthward/KnowTrail/blob/main/agent-gate/README.md · https://github.com/iNorthward/KnowTrail/blob/main/agent-gate/project.json · https://github.com/iNorthward/KnowTrail/blob/main/workflow/agent-gate.lock.json · workflow/scripts/audit/agent-gate-vendor.py · AGENTS.md · https://github.com/iNorthward/KnowTrail/blob/main/agent-gate/agent_gate.py |
 <!-- wiki:metadata:end -->
 
 ## 前提

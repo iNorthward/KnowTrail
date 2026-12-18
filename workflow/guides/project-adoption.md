@@ -2,7 +2,7 @@
 title: Agent 项目接入执行指南
 module: workflow
 type: guide
-updated: 2026-12-08
+updated: 2026-12-18
 sources:
   - AGENTS.md
   - workflow/config.json
@@ -11,7 +11,9 @@ sources:
   - .cursor/rules/java-wiki.mdc
   - workflow/scripts/finish-audit.sh
   - workflow/scripts/rules/agent_rules.py
-  - agent-gate/README.md
+  - https://github.com/iNorthward/KnowTrail/blob/main/agent-gate/README.md
+  - https://github.com/iNorthward/KnowTrail/blob/main/workflow/adoption-manifest.json
+  - workflow/scripts/audit/lint-agent-entry.py
 ---
 
 <!-- wiki:metadata:start -->
@@ -21,8 +23,8 @@ sources:
 |---|---|
 | module | workflow |
 | type | guide |
-| updated | 2026-12-08 |
-| sources | AGENTS.md · workflow/config.json · workflow/scripts/lib/workflow_support.py · .cursor/rules/agent-workflow.mdc · .cursor/rules/java-wiki.mdc · workflow/scripts/finish-audit.sh · workflow/scripts/rules/agent_rules.py · agent-gate/README.md |
+| updated | 2026-12-18 |
+| sources | AGENTS.md · workflow/config.json · workflow/scripts/lib/workflow_support.py · .cursor/rules/agent-workflow.mdc · .cursor/rules/java-wiki.mdc · workflow/scripts/finish-audit.sh · workflow/scripts/rules/agent_rules.py · https://github.com/iNorthward/KnowTrail/blob/main/agent-gate/README.md · https://github.com/iNorthward/KnowTrail/blob/main/workflow/adoption-manifest.json · workflow/scripts/audit/lint-agent-entry.py |
 <!-- wiki:metadata:end -->
 
 ## 前提
@@ -65,6 +67,8 @@ sources:
 | Wiki | wiki/ 的模板、schema、根索引；模块内容按已确认资料整理 | 保留原资料，划定受管范围，适配格式与索引或使用独立子目录 |
 | 看板 | 默认包含 workflow/dashboard/ | 同步其来源路径与场景；用户明确不采用时才省略 |
 | 项目构建 | Maven/Wrapper 或配置真实自定义命令 | 接入已有构建/测试，保留工具链与模块选择 |
+
+带哪些文件以来源仓库的 `workflow/adoption-manifest.json` 为准：在来源仓库执行 `python3 workflow/scripts/audit/adoption-manifest.py --list core,dashboard`（装门禁时加上 `gate`），再用同一命令加 `--copy-to <目标项目>` 把这些文件拷进目标：它只拷 Git 管着的文件，目标已有内容不同的同名文件时一个都不拷并列出冲突。把这份清单记进接入记录。来源仓库的回归测试会核对每个文件都在清单里归了类。不要整目录复制再挑着删，那样会把回归测试、门禁锁文件和指向门禁的钩子一起带进去。清单同时列出要合并的文件、`.gitignore` 要追加的行和 `.claude/settings.json` 要合并的钩子；没装门禁时，三个工具的钩子文件里不能有指向 `agent-gate` 的命令，AGENTS.md 也不提长任务门禁。项目适配按实际路径映射同一份清单。
 
 两种模式均交付 project-setup.md，并在 `.local/knowtrail/adoption.md` 逐项记录补充状态。不要自动把源码包树变成已确认的业务分层。
 
@@ -115,6 +119,8 @@ bash workflow/scripts/finish-audit.sh
 python3 workflow/dashboard/build-workflow-page.py
 python3 workflow/dashboard/build-workflow-page.py --check
 ```
+
+`lint-agent-docs.sh` 还会核对：钩子调用的脚本和 AGENTS.md、CLAUDE.md 提到的路径都存在；没装门禁时不留门禁锁文件，入口也不提门禁。它报错说明入口在描述一个项目里没有的东西，先改入口或补文件，不能删检查。
 
 元数据同步只针对已确定采用本模板的 Wiki 受管范围，不能拿它批量修改未经接管的旧文档。构建与测试按已查明的项目命令执行；完整收尾本身不保证自动运行全部测试。
 

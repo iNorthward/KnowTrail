@@ -7,6 +7,8 @@ ROOT = Path(__file__).resolve().parents[2]
 RULES = "workflow/scripts/rules/agent_rules.py"
 VENDOR = "workflow/scripts/audit/agent-gate-vendor.py"
 AFFECTED = "workflow/scripts/audit/test-base-affected.py"
+ENTRY = "workflow/scripts/audit/lint-agent-entry.py"
+MANIFEST = "workflow/scripts/audit/adoption-manifest.py"
 
 
 class ToolsAndLinksTests(unittest.TestCase):
@@ -17,6 +19,9 @@ class ToolsAndLinksTests(unittest.TestCase):
         for name in ["wiki", "workflow", ".cursor/rules", ".claude/rules", "agent-gate"]:
             shutil.copytree(ROOT / name, self.root / name, ignore=shutil.ignore_patterns("__pycache__", "local"))
         for name in ["AGENTS.md", "CLAUDE.md", "README.md", ".gitignore"]:
+            shutil.copy2(ROOT / name, self.root / name)
+        for name in [".claude/settings.json", ".codex/hooks.json", ".cursor/hooks.json"]:
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, self.root / name)
 
     def run_(self, *args, env=None):
@@ -122,6 +127,109 @@ class ToolsAndLinksTests(unittest.TestCase):
         self.assertEqual(out.returncode, 1)
         self.assertIn("被改动 agent_gate.py", out.stdout)
         self.assertEqual(self.run_("bash", "workflow/scripts/audit/lint-agent-docs.sh").returncode, 1)
+
+    # ---- 钩子和入口说到的东西要真有
+
+    def test_hook_calling_missing_script_fails_docs_lint(self):
+        self.assertEqual(self.run_("python3", ENTRY).returncode, 0)
+        settings = self.root / ".claude/settings.json"
+        data = json.loads(settings.read_text())
+        data["hooks"]["SessionStart"][1]["hooks"][0]["command"] = 'python3 "$CLAUDE_PROJECT_DIR/workflow/scripts/rules/不存在.py" session-start'
+        settings.write_text(json.dumps(data, ensure_ascii=False))
+        out = self.run_("python3", ENTRY)
+        self.assertEqual(out.returncode, 1)
+        self.assertIn("workflow/scripts/rules/不存在.py", out.stdout)
+        self.assertEqual(self.run_("bash", "workflow/scripts/audit/lint-agent-docs.sh").returncode, 1)
+
+    def test_entry_path_must_exist_except_on_demand_places(self):
+        agents = self.root / "AGENTS.md"
+        agents.write_text(agents.read_text() + "\n跨会话记录写在 `wiki/.agent/`，本机规则放 `.cursor/rules/local/`。\n")
+        self.assertEqual(self.run_("python3", ENTRY).returncode, 0, "按需才建的位置可以还不存在")
+        agents.write_text(agents.read_text() + "\n细节见 `workflow/guides/没有这篇.md`。\n")
+        out = self.run_("python3", ENTRY)
+        self.assertEqual(out.returncode, 1)
+        self.assertIn("workflow/guides/没有这篇.md", out.stdout)
+
+    def test_project_without_gate_must_not_keep_gate_traces(self):
+        shutil.rmtree(self.root / "agent-gate")
+        out = self.run_("python3", ENTRY)
+        self.assertEqual(out.returncode, 1)
+        self.assertIn("锁文件", out.stdout)
+        self.assertIn("没装", out.stdout)
+        self.assertIn("agent-gate/agent_gate.py", out.stdout, "停止钩子还指向门禁")
+        (self.root / "workflow/agent-gate.lock.json").unlink()
+        for name in [".claude/settings.json", ".codex/hooks.json", ".cursor/hooks.json"]:
+            (self.root / name).unlink()
+        (self.root / "AGENTS.md").write_text("# Agent 入口\n\n规则在 `.cursor/rules/`。停止钩子交给长任务门禁。\n")
+        out = self.run_("python3", ENTRY)
+        self.assertEqual(out.returncode, 1, "没装门禁还在说长任务门禁")
+        (self.root / "AGENTS.md").write_text("# Agent 入口\n\n规则在 `.cursor/rules/`。\n")
+        out = self.run_("python3", ENTRY)
+        self.assertEqual(out.returncode, 0, out.stdout)
+
+    # ---- 接入文件清单（本仓专用）
+
+    def test_every_repo_file_is_classified_in_adoption_manifest(self):
+        out = subprocess.run(["python3", MANIFEST, "--check"], cwd=ROOT, text=True, capture_output=True)
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+
+    def test_adoption_list_has_no_gate_tests_or_source_only_files(self):
+        out = subprocess.run(["python3", MANIFEST, "--list", "core,dashboard"], cwd=ROOT, text=True, capture_output=True)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        listed = [line for line in out.stdout.splitlines() if line and not line.startswith(("#", " ", "{", "}"))]
+        for bad in ["agent-gate/", "workflow/agent-gate.lock.json", "workflow/tests/", "README.en.md", "CHANGELOG.md", "adoption-manifest"]:
+            self.assertFalse([l for l in listed if l.startswith(bad) or bad in l.split(" ")[0]], bad)
+        self.assertIn("workflow/scripts/rules/claude-hook.py", out.stdout)
+        self.assertNotIn("agent_gate.py", out.stdout.split("## .claude/settings.json")[1])
+        gate = subprocess.run(["python3", MANIFEST, "--list", "core,gate"], cwd=ROOT, text=True, capture_output=True)
+        self.assertIn("agent-gate/agent_gate.py", gate.stdout)
+        self.assertIn("workflow/agent-gate.lock.json", gate.stdout)
+
+    def test_new_file_must_be_classified_in_adoption_manifest(self):
+        copy = Path(self.temp.name) / "source"
+        files = subprocess.run(["git", "ls-files"], cwd=ROOT, text=True, capture_output=True, check=True).stdout.split()
+        for name in files + ["workflow/adoption-manifest.json", "workflow/scripts/audit/adoption-manifest.py"]:
+            if (ROOT / name).exists():
+                (copy / name).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(ROOT / name, copy / name)
+        subprocess.run(["git", "init", "-q", "-b", "main"], cwd=copy, check=True)
+        self.assertEqual(subprocess.run(["python3", MANIFEST, "--check"], cwd=copy, capture_output=True).returncode, 0)
+        (copy / "workflow/scripts/新脚本.sh").write_text("echo hi\n")
+        self.assertEqual(subprocess.run(["python3", MANIFEST, "--check"], cwd=copy, capture_output=True).returncode, 0,
+                         "workflow/scripts/ 整目录归为核心，新脚本跟着带进项目")
+        (copy / "新说明.md").write_text("# 新说明\n")
+        out = subprocess.run(["python3", MANIFEST, "--check"], cwd=copy, text=True, capture_output=True)
+        self.assertEqual(out.returncode, 1)
+        self.assertIn("新说明.md", out.stdout)
+
+    def test_copy_to_copies_only_listed_files_and_stops_on_conflict(self):
+        target = Path(self.temp.name) / "target"
+        target.mkdir()
+        (target / ".gitignore").write_text("target/\n")
+        out = subprocess.run(["python3", MANIFEST, "--list", "core,dashboard", "--copy-to", str(target)],
+                             cwd=ROOT, text=True, capture_output=True)
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        copied = sorted(p.relative_to(target).as_posix() for p in target.rglob("*") if p.is_file())
+        self.assertIn("workflow/scripts/audit/lint-agent-entry.py", copied)
+        self.assertIn("workflow/LICENSE", copied)
+        self.assertEqual((target / ".gitignore").read_text(), "target/\n", "要合并的文件不由它拷")
+        for name in copied:
+            self.assertFalse(name.endswith(".DS_Store") or "__pycache__" in name, name)
+            self.assertFalse(name.startswith(("agent-gate/", "workflow/tests/", "AGENTS.md")), name)
+            self.assertNotIn("adoption-manifest", name)
+        again = subprocess.run(["python3", MANIFEST, "--list", "core,dashboard", "--copy-to", str(target)],
+                               cwd=ROOT, text=True, capture_output=True)
+        self.assertEqual(again.returncode, 0, "内容相同的文件跳过")
+        (target / "workflow/config.json").write_text("{}\n")
+        (target / "workflow/task-start.md").unlink()
+        clash = subprocess.run(["python3", MANIFEST, "--list", "core", "--copy-to", str(target)],
+                               cwd=ROOT, text=True, capture_output=True)
+        self.assertEqual(clash.returncode, 1)
+        self.assertIn("workflow/config.json", clash.stdout)
+        self.assertFalse((target / "workflow/task-start.md").exists(), "有冲突时一个都不拷")
+        inside = subprocess.run(["python3", MANIFEST, "--list", "core", "--copy-to", str(ROOT / "workflow")],
+                                cwd=ROOT, text=True, capture_output=True)
+        self.assertEqual(inside.returncode, 2)
 
     def test_project_without_gate_skips_vendor_check(self):
         shutil.rmtree(self.root / "agent-gate")

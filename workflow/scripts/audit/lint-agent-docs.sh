@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 禁止在 Agent 入口文档中要求用户手动运行 额外命令或脚本；核对 AGENTS.md 规则表、.claude/rules 与 .mdc 原稿一致，agent-gate 副本与锁文件一致
+# 禁止在 Agent 入口文档中要求用户手动运行 额外命令或脚本；核对 AGENTS.md 规则表、.claude/rules 与 .mdc 原稿一致，agent-gate 副本与锁文件一致，钩子和入口提到的文件都存在
 set -euo pipefail
 
 # shellcheck source=_common.sh
@@ -47,6 +47,11 @@ fi
 
 # agent-gate 是上游副本：被改动、缺文件或没有锁文件都失败；项目没带 agent-gate 时跳过。
 if ! python3 "$AGENT_DIR/audit/agent-gate-vendor.py"; then
+  FAIL=1
+fi
+
+# 钩子调用的脚本、入口提到的路径要真有；没装门禁时不留门禁的锁文件和说法。
+if ! python3 "$AGENT_DIR/audit/lint-agent-entry.py" --root "$ROOT"; then
   FAIL=1
 fi
 

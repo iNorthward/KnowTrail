@@ -2,13 +2,13 @@
 title: 门禁脚本保留与取舍
 module: workflow
 type: decision
-updated: 2026-12-08
+updated: 2026-12-18
 sources:
   - workflow/scripts/finish-audit.sh
   - workflow/scripts/java/java_checks.py
   - workflow/config.json
-  - workflow/tests/test_core.py
-  - workflow/tests/test_tools_and_links.py
+  - https://github.com/iNorthward/KnowTrail/blob/main/workflow/tests/test_core.py
+  - https://github.com/iNorthward/KnowTrail/blob/main/workflow/tests/test_tools_and_links.py
   - workflow/scripts/rules/agent_rules.py
 ---
 
@@ -19,8 +19,8 @@ sources:
 |---|---|
 | module | workflow |
 | type | decision |
-| updated | 2026-12-08 |
-| sources | workflow/scripts/finish-audit.sh · workflow/scripts/java/java_checks.py · workflow/config.json · workflow/tests/test_core.py · workflow/tests/test_tools_and_links.py · workflow/scripts/rules/agent_rules.py |
+| updated | 2026-12-18 |
+| sources | workflow/scripts/finish-audit.sh · workflow/scripts/java/java_checks.py · workflow/config.json · https://github.com/iNorthward/KnowTrail/blob/main/workflow/tests/test_core.py · https://github.com/iNorthward/KnowTrail/blob/main/workflow/tests/test_tools_and_links.py · workflow/scripts/rules/agent_rules.py |
 <!-- wiki:metadata:end -->
 
 ## 背景
@@ -48,7 +48,7 @@ sources:
 | compile.sh、compile-audit.sh、_common.sh | 条件保留：有 Java/构建影响才执行，遵循当前或显式指定的 JDK，支持 Maven 和自定义构建命令；不把编译当测试 |
 | java_environment.py | 保留：验证当前/显式 JDK，不扫描安装目录、不自动切换版本 |
 | compile.cmd、compile.ps1 | 保留薄入口：转发 Git Bash；尚未 Windows 实机验证 |
-| lint-agent-docs.sh | 保留入口指引检查，文本匹配能力有限；另核对 AGENTS.md 规则表、.claude/rules 与 .mdc 原稿一致，AGENTS.md 不超过 32 KiB，CLAUDE.md 导入 AGENTS.md，agent-gate 副本与锁文件一致 |
+| lint-agent-docs.sh | 保留入口指引检查，文本匹配能力有限；另核对 AGENTS.md 规则表、.claude/rules 与 .mdc 原稿一致，AGENTS.md 不超过 32 KiB，CLAUDE.md 导入 AGENTS.md，agent-gate 副本与锁文件一致；钩子调用的脚本和入口提到的路径都存在，没装门禁时不留门禁痕迹（lint-agent-entry.py） |
 | agent_rules.py、claude-hook.py | 保留：规则只写一份，其余入口生成或现读；钩子只同步和提醒，任何情况都不拦截操作 |
 | agent-gate-vendor.py | 保留：agent-gate 以 TestDock 为上游，本仓只核对摘要、不改内容 |
 | audit_draft.py | 提示：预填审计草稿，生成失败不改变门禁结果；草稿存在不等于审计完成 |
