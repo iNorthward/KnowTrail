@@ -238,6 +238,27 @@ class ToolsAndLinksTests(unittest.TestCase):
                                 cwd=ROOT, text=True, capture_output=True)
         self.assertEqual(inside.returncode, 2)
 
+    def test_guess_base_finds_the_commit_the_target_was_copied_from(self):
+        target = Path(self.temp.name) / "adopted"
+        target.mkdir()
+        head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, text=True,
+                              capture_output=True, check=True).stdout.strip()
+        files = subprocess.run(["git", "ls-tree", "-r", "--name-only", "HEAD"], cwd=ROOT, text=True,
+                               capture_output=True, check=True).stdout.split("\n")
+        for name in files:
+            if name.startswith((".cursor/rules/", "workflow/", "wiki/templates/")):
+                blob = subprocess.run(["git", "show", "HEAD:" + name], cwd=ROOT, capture_output=True, check=True).stdout
+                (target / name).parent.mkdir(parents=True, exist_ok=True)
+                (target / name).write_bytes(blob)
+        out = subprocess.run(["python3", MANIFEST, "--guess-base", str(target)], cwd=ROOT, text=True, capture_output=True)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        first = out.stdout.splitlines()[1]
+        self.assertIn(head, first, out.stdout)
+        empty = Path(self.temp.name) / "empty"
+        empty.mkdir()
+        out = subprocess.run(["python3", MANIFEST, "--guess-base", str(empty)], cwd=ROOT, text=True, capture_output=True)
+        self.assertIn("定不下来", out.stdout)
+
     def test_project_without_gate_skips_vendor_check(self):
         shutil.rmtree(self.root / "agent-gate")
         out = self.run_("python3", VENDOR)

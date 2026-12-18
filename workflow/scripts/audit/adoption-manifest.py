@@ -13,8 +13,13 @@
       合并、生成、.gitignore 和钩子仍由 Agent 按 --list 的说明做。
   加 --except wiki/[,其他路径]：针对项目适配时，映射到别处的部分不按原位置列出和拷贝，
       由 Agent 放到映射后的位置。
+  python3 workflow/scripts/audit/adoption-manifest.py --guess-base <目标项目>
+      升级时接入记录没写来源版本，用它推断：对本仓每个提交，数工作流文件（规则、workflow/、
+      wiki 模板、agent-gate）里和目标逐字相同的有几个，按相同数排名列出。第一名和第二名
+      相同数一样时说明定不下来，交给 Agent 按升级卡两方比较。项目自己的配置和生成的看板不计。
 """
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -166,12 +171,66 @@ def listing(root: Path, parts: list, target=None, excepts=()) -> int:
     return 0
 
 
+GUESS_PREFIXES = (".cursor/rules/", "workflow/", "wiki/templates/", "agent-gate/")
+GUESS_SKIP = ("workflow/tests/", "workflow/config.json", "workflow/dashboard/index.html", "agent-gate/project.json",
+              ".cursor/rules/custom/", ".cursor/rules/local/")
+
+
+def blob_id(path: Path) -> str:
+    data = path.read_bytes()
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def guess_base(root: Path, target: Path) -> int:
+    target = target.resolve()
+    if not target.is_dir():
+        print("目标目录不存在：%s" % target)
+        return 2
+    commits = subprocess.run(["git", "rev-list", "HEAD"], cwd=root, text=True, capture_output=True,
+                             check=True).stdout.split()
+    rows = []
+    for commit in commits:
+        tree = subprocess.run(["git", "ls-tree", "-r", "-z", commit], cwd=root, capture_output=True,
+                              check=True).stdout.decode("utf-8")
+        same = present = total = 0
+        for entry in tree.split("\0"):
+            if not entry:
+                continue
+            meta, name = entry.split("\t", 1)
+            if not name.startswith(GUESS_PREFIXES) or name.startswith(GUESS_SKIP):
+                continue
+            total += 1
+            local = target / name
+            if local.is_file():
+                present += 1
+                if blob_id(local) == meta.split()[2]:
+                    same += 1
+        rows.append((same, present, total, commit))
+    rows.sort(key=lambda r: (-r[0], -r[1]))
+    subjects = {}
+    for _, _, _, commit in rows[:5]:
+        subjects[commit] = subprocess.run(["git", "log", "-1", "--format=%h %ad %s", "--date=short", commit],
+                                          cwd=root, text=True, capture_output=True).stdout.strip()
+    print("逐字相同 / 目标里也有 / 该版本工作流文件数  提交")
+    for same, present, total, commit in rows[:5]:
+        print("%4d / %4d / %4d  %s" % (same, present, total, subjects[commit]))
+    if not rows or rows[0][0] == 0:
+        print("结论：没有一个版本的文件和目标逐字相同，定不下来，按「目标现状对比新版」两方比较。")
+    elif len(rows) > 1 and rows[1][0] == rows[0][0]:
+        tied = [subjects.get(r[3], r[3][:7]).split()[0] for r in rows if r[0] == rows[0][0]]
+        print("结论：%s 相同数一样，定不下来；在这几个里看差异文件再判断，或按两方比较。" % "、".join(tied))
+    else:
+        print("结论：最接近 %s（推断，写进接入记录时注明）。" % subjects[rows[0][3]].split()[0])
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", type=Path, default=ROOT)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--check", action="store_true")
     group.add_argument("--list", metavar="部分")
+    group.add_argument("--guess-base", type=Path, metavar="目标项目")
     parser.add_argument("--copy-to", type=Path, metavar="目标项目")
     parser.add_argument("--except", dest="excepts", default="", metavar="路径",
                         help="逗号分隔；适配时映射到别处、不按原位置带的文件或目录")
@@ -179,6 +238,8 @@ def main() -> int:
     if (args.copy_to or args.excepts) and not args.list:
         parser.error("--copy-to、--except 要和 --list 一起用")
     root = args.root.resolve()
+    if args.guess_base:
+        return guess_base(root, args.guess_base)
     if args.check:
         return check(root)
     excepts = [e.strip() for e in args.excepts.split(",") if e.strip()]

@@ -9,7 +9,7 @@
 - [英文说明](README.en.md)、[贡献指南](CONTRIBUTING.md)和[第三方声明](THIRD_PARTY_NOTICES.md)。
 - 首页提供使用示例路径查看规则匹配的命令，无需先接入 Java 项目。
 - 看板增加两个场景入口，可从已有 Mapper 查询和新增 HTTP 接口进入各自的检查流程。
-- 接入文件清单 `workflow/adoption-manifest.json`：写明接入时带哪些文件、合并哪些、生成哪些、哪些只属于本仓；`adoption-manifest.py --list` 列出要带的文件，加 `--copy-to <目标>` 只拷清单里 Git 管着的文件、遇到冲突一个都不拷，适配时用 `--except` 排除映射到别处的部分，`--check` 要求本仓每个文件都归类。
+- 接入文件清单 `workflow/adoption-manifest.json`：写明接入时带哪些文件、合并哪些、生成哪些、哪些只属于本仓；`adoption-manifest.py --list` 列出要带的文件，加 `--copy-to <目标>` 只拷清单里 Git 管着的文件、遇到冲突一个都不拷，适配时用 `--except` 排除映射到别处的部分，`--guess-base <目标>` 在接入记录没写来源版本时按逐字相同的文件数推断旧版，`--check` 要求本仓每个文件都归类。
 - 长任务门禁指南说明：Codex 每个新项目的钩子要先批准一次，没批过时无人值守运行会直接跳过钩子。
 - `lint-agent-docs.sh` 新增核对：钩子调用的脚本和 AGENTS.md、CLAUDE.md 提到的路径都要存在；没装长任务门禁时不留门禁锁文件，入口也不提门禁。
 
